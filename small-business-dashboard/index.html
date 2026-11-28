@@ -100,7 +100,19 @@
   .p-row:hover .p-track { outline: 2px solid var(--brand-ink); outline-offset: 2px; border-radius: 4px; }
   .p-insights { margin-top: 18px; border-top: 1px solid var(--grid); padding-top: 16px; }
   .role { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; background: var(--page); color: var(--text-2); white-space: nowrap; }
+  .sf { --loss: #e34948; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .staff-inputs { display: flex; flex-wrap: wrap; gap: 14px 28px; margin-top: 2px; }
+  .staff-inputs label { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-1); }
+  .staff-inputs label small { display: block; color: var(--muted); font-size: 11px; }
+  .num-in { display: inline-flex; align-items: center; border: 1px solid var(--axis); border-radius: 6px; padding: 0 8px; background: #fff; }
+  .num-in span { font-size: 13px; color: var(--muted); }
+  .num-in input { font: inherit; font-size: 14px; font-weight: 600; width: 56px; border: 0; padding: 5px 2px; text-align: right; background: transparent; color: var(--text-1); }
+  .num-in input:focus { outline: none; }
+  .num-in:focus-within { outline: 2px solid var(--s1); outline-offset: 1px; }
   @media (max-width: 760px) {
+    .two-col { grid-template-columns: 1fr; gap: 20px; }
+    .staff-inputs { flex-direction: column; align-items: flex-start; }
     .p-stats { grid-template-columns: 1fr 1fr; }
     .p-row { grid-template-columns: 96px minmax(0, 1fr); row-gap: 2px; }
     .p-row .n { font-size: 12px; }
@@ -196,23 +208,49 @@
       <ol class="insights" id="insights"></ol>
     </section>
 
-    <section class="card s7">
+    <section class="card s12">
       <div class="card-head"><div><h2>When customers come in</h2><p class="desc" id="heat-desc">Share of weekly orders by day and hour</p></div></div>
       <div class="chart" id="heat"></div>
       <div class="heat-legend"><span>Fewer orders</span><div class="ramp" id="ramp"></div><span>More orders</span></div>
     </section>
 
-    <section class="card s5">
+    <section class="card s12">
+      <div class="card-head" style="flex-wrap:wrap">
+        <div><h2>Staffing to match the rush</h2><p class="desc" id="staff-desc"></p></div>
+        <div class="chips" id="staff-day" role="group" aria-label="Day of week"></div>
+      </div>
+      <div class="staff-inputs">
+        <label>Hourly cost per barista <small>pay + payroll taxes</small>
+          <span class="num-in"><span>$</span><input type="number" id="st-wage" min="10" max="60" step="0.5" value="18"></span></label>
+        <label>Orders one barista can handle per hour
+          <span class="num-in"><input type="number" id="st-cap" min="8" max="60" step="1" value="12"></span></label>
+        <label>Minimum baristas per café <small>for safety and coverage</small>
+          <span class="num-in"><input type="number" id="st-min" min="1" max="4" step="1" value="2"></span></label>
+      </div>
+      <div class="p-stats" id="st-stats" style="margin-top:14px"></div>
+      <div class="legend" style="margin-top:16px"><span><i class="sq" style="background:var(--reference)"></i>Baristas scheduled now</span><span><i class="sq" style="background:var(--s1)"></i>Baristas the traffic needs</span></div>
+      <div class="chart" id="staff"></div>
+      <div class="legend" style="margin:14px 0 4px"><span style="font-weight:600;color:var(--text-1)">Profit after barista pay, current schedule</span><span><i class="sq" style="background:var(--s1)"></i>Making money</span><span><i class="sq" style="background:var(--loss)"></i>Losing money</span></div>
+      <div class="chart" id="staff-profit"></div>
+      <ol class="insights p-insights" id="st-insights"></ol>
+    </section>
+
+    <section class="card s12">
+      <div class="two-col">
+      <div>
       <div class="card-head"><div><h2>How customers order</h2><p class="desc">Share of sales by channel, selected period</p></div></div>
       <div class="seg-bar" id="ch-seg" role="img"></div>
       <div class="legend" id="ch-legend" style="margin-top:8px"></div>
-      <div class="divider"></div>
-      <h2 style="font-size:14px;margin-bottom:10px">Loyalty program</h2>
+      </div>
+      <div>
+      <h2 style="font-size:15px;margin-bottom:10px">Loyalty program</h2>
       <div class="mini-stats">
         <div><div class="v" id="l-share">–</div><div class="l">of orders from members</div></div>
         <div><div class="v" id="l-visits">–</div><div class="l">visits per member / month</div></div>
         <div><div class="v" id="l-members">–</div><div class="l">active members</div></div>
         <div><div class="v" id="l-ticket">–</div><div class="l">higher ticket than non-members</div></div>
+      </div>
+      </div>
       </div>
     </section>
 
@@ -274,8 +312,8 @@
     const m = DAYS.map((_, di) => HOURS.map(h => {
       const weekend = di >= 5;
       let v = 0.2;
-      if (k === 'downtown') v += weekend ? (h >= 8 && h <= 12 ? 0.9 : 0.25) : (h >= 7 && h <= 9 ? 2.4 : h === 12 ? 1.5 : h >= 14 ? 0.35 : 0.8);
-      else v += weekend ? (h >= 8 && h <= 11 ? 2.3 : h <= 14 ? 1.1 : 0.4) : (h >= 7 && h <= 9 ? 1.1 : h >= 15 && h <= 16 ? 0.8 : 0.55);
+      if (k === 'downtown') v += weekend ? (h >= 8 && h <= 12 ? 0.9 : 0.25) : (h >= 7 && h <= 9 ? 2.4 : h === 12 ? 1.5 : h >= 16 ? 0.05 : h >= 14 ? 0.35 : 0.8);
+      else v += weekend ? (h >= 8 && h <= 11 ? 2.3 : h <= 14 ? 1.1 : 0.4) : (h >= 7 && h <= 9 ? 1.1 : h >= 15 && h <= 16 ? 0.8 : h >= 17 ? 0.12 : 0.55);
       if (k === 'downtown' && di === 4 && h >= 14) v *= 0.7;
       return v * (1 + (R() - 0.5) * 0.15);
     }));
@@ -441,6 +479,147 @@
     $(legendId).innerHTML = parts.map(([n, v, c]) => `<span><i class="sq" style="background:var(${c})"></i>${n} <b>${money(v)}</b></span>`).join('');
   }
 
+  /* ---------- Staffing to match the rush ---------- */
+  // Current barista schedule per café, by hour 6am–6pm (13 hours): weekday and weekend patterns
+  const SCHED = {
+    downtown:  { weekday: [2, 3, 3, 4, 3, 3, 3, 3, 3, 3, 2, 2, 2], weekend: [2, 2, 3, 3, 3, 3, 2, 2, 2, 2, 2, 2, 2] },
+    northside: { weekday: [2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2], weekend: [2, 2, 2, 2, 3, 3, 2, 2, 2, 2, 2, 2, 2] },
+  };
+  let staffDay = 1; // Tuesday
+  const dayBox = $('staff-day');
+  DAYS.forEach((d, di) => {
+    const b = document.createElement('button'); b.textContent = d; b.dataset.d = di;
+    b.setAttribute('aria-pressed', di === staffDay ? 'true' : 'false');
+    b.addEventListener('click', () => { staffDay = di; dayBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); staffing(); });
+    dayBox.appendChild(b);
+  });
+  ['st-wage', 'st-cap', 'st-min'].forEach(id => $(id).addEventListener('input', () => staffing()));
+  const inputVal = (id, lo, hi, dflt) => { const v = parseFloat($(id).value); return isNaN(v) ? dflt : Math.max(lo, Math.min(hi, v)); };
+  const dollars = v => '$' + Math.round(v).toLocaleString('en-US');
+  const hrLabel = h => (h > 12 ? h - 12 : h) + (h >= 12 ? 'pm' : 'am');
+
+  // Hour-by-hour plan for one day: orders, baristas scheduled vs. needed, pay and profit
+  function staffPlan(di, wage, cap, minStaff, gm, ticket) {
+    const P = state.period;
+    return HOURS.map((h, hi) => {
+      let orders = 0, sched = 0, need = 0;
+      locsIn().forEach(k => {
+        const weeklyTx = sum(data[k].slice(W - P).map(r => r.tx)) / P;
+        const o = weeklyTx * HEAT[k][di][hi];
+        orders += o;
+        sched += SCHED[k][di >= 5 ? 'weekend' : 'weekday'][hi];
+        need += Math.max(minStaff, Math.ceil(o / cap));
+      });
+      // When short-staffed, ~12% of orders are lost per missing barista (long lines, walk-outs)
+      const atRisk = need > sched ? Math.min(orders, orders * 0.12 * (need - sched)) : 0;
+      const gpPerOrder = ticket * gm, gp = orders * gpPerOrder;
+      return { h, orders, sched, need, gp, atRisk, payNow: sched * wage, payNeed: need * wage,
+               profitNow: (orders - atRisk) * gpPerOrder - sched * wage,   // current schedule loses the at-risk orders
+               profitNeed: gp - need * wage };                              // right-sized schedule serves everyone
+    });
+  }
+
+  function staffing() {
+    const wage = inputVal('st-wage', 10, 60, 18), cap = inputVal('st-cap', 8, 60, 12), minStaff = inputVal('st-min', 1, 4, 2);
+    const pd = profitData('all').items, gm = sum(pd.map(i => i.gp)) / sum(pd.map(i => i.rev));
+    const all = series().slice(W - state.period), ticket = sum(all.map(r => r.sales)) / sum(all.map(r => r.tx));
+    const plan = staffPlan(staffDay, wage, cap, minStaff, gm, ticket);
+    const dayName = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][staffDay];
+    const locName = state.loc === 'All' ? 'both cafés' : LOCS[state.loc].name;
+    $('staff-desc').textContent = `Baristas scheduled vs. what customer traffic needs, hour by hour · ${dayName} · ${locName}`;
+
+    const hrsNow = sum(plan.map(p => p.sched)), hrsNeed = sum(plan.map(p => p.need));
+    const over = plan.filter(p => p.sched > p.need), under = plan.filter(p => p.sched < p.need);
+    const overCost = sum(over.map(p => (p.sched - p.need) * wage)), atRisk = sum(under.map(p => p.atRisk));
+    // whole-week view for the yearly figure
+    const week = DAYS.map((_, di) => staffPlan(di, wage, cap, minStaff, gm, ticket));
+    const weekOverCost = sum(week.flat().filter(p => p.sched > p.need).map(p => (p.sched - p.need) * wage));
+    const weekNet = sum(week.flat().map(p => p.payNow - p.payNeed));
+    $('st-stats').innerHTML = [
+      [`${hrsNow} → ${hrsNeed}`, 'Barista hours: scheduled → needed'],
+      [`${dollars(sum(plan.map(p => p.payNow)))} → ${dollars(sum(plan.map(p => p.payNeed)))}`, `Barista pay for ${dayName}`],
+      [`${over.length} hr${over.length === 1 ? '' : 's'}`, over.length ? `Over-staffed (${dollars(overCost)} extra pay)` : 'Over-staffed'],
+      [`${under.length} hr${under.length === 1 ? '' : 's'}`, under.length ? `Under-staffed (~${Math.round(atRisk)} orders at risk)` : 'Under-staffed'],
+    ].map(([v, l]) => `<div><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+    // --- Chart 1: baristas scheduled vs. needed (same unit, grouped columns)
+    const box = $('staff'); box.innerHTML = '';
+    const Wd = box.clientWidth, H = 200, m = { t: 14, r: 8, b: 24, l: 34 }, iw = Wd - m.l - m.r, ih = H - m.t - m.b;
+    const svg = el('svg', { width: Wd, height: H, role: 'img', 'aria-label': `Column chart of baristas scheduled versus needed each hour on ${dayName}` }, box);
+    const maxS = Math.max(...plan.flatMap(p => [p.sched, p.need])) + 1;
+    const slot = iw / plan.length, bw = Math.min(22, (slot - 8) / 2), y = v => m.t + ih - v / maxS * ih;
+    for (let v = 0; v <= maxS; v += maxS > 8 ? 2 : 1) {
+      el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = v;
+    }
+    const col = (x, v, color) => { const h = ih - (y(v) - m.t), r = Math.min(4, h); if (v <= 0) return;
+      el('path', { d: `M${x},${y(0)}V${y(v) + r}Q${x},${y(v)} ${x + r},${y(v)}H${x + bw - r}Q${x + bw},${y(v)} ${x + bw},${y(v) + r}V${y(0)}Z`, fill: color }, svg); };
+    const narrow = Wd < 560;
+    plan.forEach((p, i) => {
+      const cx = m.l + i * slot + slot / 2;
+      col(cx - bw - 1, p.sched, css('--reference'));
+      col(cx + 1, p.need, css('--s1'));
+      if (!narrow || i % 2 === 0) el('text', { x: cx, y: H - 6, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = hrLabel(p.h);
+      const d = p.sched - p.need;
+      if (d !== 0) el('text', { x: cx, y: y(Math.max(p.sched, p.need)) - 5, 'text-anchor': 'middle', class: 'lbl', 'font-size': 11 }, svg).textContent = d > 0 ? `−${d}` : `+${-d}`;
+    });
+
+    // --- Chart 2: profit after barista pay with the current schedule (diverging: gain / loss)
+    const box2 = $('staff-profit'); box2.innerHTML = '';
+    const H2 = 130, m2 = { t: 8, r: 8, b: 8, l: 34 }, ih2 = H2 - m2.t - m2.b;
+    const svg2 = el('svg', { width: Wd, height: H2, role: 'img', 'aria-label': 'Column chart of profit after barista pay each hour with the current schedule' }, box2);
+    const mx = Math.max(...plan.map(p => Math.abs(p.profitNow)), 1);
+    const yz = m2.t + ih2 * (Math.max(...plan.map(p => p.profitNow), 0) / (Math.max(...plan.map(p => p.profitNow), 0) + Math.max(...plan.map(p => -p.profitNow), 0) || 1));
+    const scale = ih2 / (Math.max(...plan.map(p => p.profitNow), 0) + Math.max(...plan.map(p => -p.profitNow), 0) || 1);
+    el('line', { x1: m2.l, x2: m2.l + iw, y1: yz, y2: yz, stroke: css('--axis'), 'stroke-width': 1 }, svg2);
+    el('text', { x: m2.l - 8, y: yz + 4, 'text-anchor': 'end', class: 'tick' }, svg2).textContent = '$0';
+    plan.forEach((p, i) => {
+      const cx = m2.l + i * slot + slot / 2, w = Math.min(26, slot - 8), x = cx - w / 2, hgt = Math.abs(p.profitNow) * scale, r = Math.min(4, hgt);
+      if (hgt < 0.5) return;
+      const pos = p.profitNow >= 0;
+      const d = pos ? `M${x},${yz}V${yz - hgt + r}Q${x},${yz - hgt} ${x + r},${yz - hgt}H${x + w - r}Q${x + w},${yz - hgt} ${x + w},${yz - hgt + r}V${yz}Z`
+                    : `M${x},${yz}V${yz + hgt - r}Q${x},${yz + hgt} ${x + r},${yz + hgt}H${x + w - r}Q${x + w},${yz + hgt} ${x + w},${yz + hgt - r}V${yz}Z`;
+      el('path', { d, fill: pos ? css('--s1') : css('--loss') }, svg2);
+    });
+
+    // shared hover: one hit column per hour spanning both charts
+    const tt = tip(box);
+    plan.forEach((p, i) => {
+      const hit = el('rect', { x: m.l + i * slot, y: m.t, width: slot, height: ih, fill: 'transparent' }, svg);
+      const show = () => {
+        const d = p.sched - p.need, status = d > 0 ? `Over-staffed by ${d}` : d < 0 ? `Under-staffed by ${-d}` : 'Right-sized';
+        tt.show(`<div class="t">${dayName} · ${hrLabel(p.h)}–${hrLabel(p.h + 1)}</div><div class="r">~${Math.round(p.orders)} orders expected</div><div class="r"><i style="background:${css('--reference')}"></i>${p.sched} scheduled</div><div class="r"><i style="background:${css('--s1')}"></i>${p.need} needed · ${status}</div><div class="r" style="margin-top:3px;color:#c9d6dc">Profit after pay: ${p.profitNow < 0 ? '−' : ''}${money(Math.abs(p.profitNow))} now → ${p.profitNeed < 0 ? '−' : ''}${money(Math.abs(p.profitNeed))} right-sized</div>`, m.l + i * slot + slot / 2, y(Math.max(p.sched, p.need)));
+        hit.setAttribute('fill', 'rgba(8,22,27,0.04)');
+      };
+      hit.addEventListener('pointermove', show); hit.addEventListener('pointerleave', () => { tt.hide(); hit.setAttribute('fill', 'transparent'); });
+    });
+
+    // insights
+    const ins = [];
+    if (over.length) {
+      const run = over.map(p => hrLabel(p.h));
+      ins.push(`On ${dayName}s, <b>${over.length} hour${over.length > 1 ? 's' : ''}</b> (${run.slice(0, 4).join(', ')}${run.length > 4 ? '…' : ''}) have more baristas than customers need, costing <b>${dollars(overCost)}</b> in extra pay that day.`);
+    } else ins.push(`On ${dayName}s, no hours are over-staffed at these settings.`);
+    if (under.length) {
+      const peak = under.reduce((a, b) => (b.need - b.sched) > (a.need - a.sched) ? b : a);
+      ins.push(`<b>${hrLabel(peak.h)}</b> needs ${peak.need - peak.sched} more barista${peak.need - peak.sched > 1 ? 's' : ''} than scheduled. About ${Math.round(peak.atRisk)} orders that hour risk long waits or walk-outs, worth roughly <b>${money(peak.atRisk * ticket)}</b> in sales.`);
+    }
+    const losing = plan.filter(p => p.profitNow < 0);
+    if (losing.length) {
+      const list = losing.length <= 3 ? ` (${losing.map(p => hrLabel(p.h)).join(', ')})` : '';
+      const fixable = losing.filter(p => p.need < p.sched), atMin = losing.length - fixable.length;
+      const fix = fixable.length
+        ? (fixable.some(p => p.profitNeed >= 0) ? 'Trimming to the staff the traffic needs turns some of them profitable.' : 'Trimming to the staff the traffic needs shrinks the loss.')
+        : '';
+      const minNote = atMin ? ` ${fixable.length ? 'The rest are' : 'They are'} already at the ${minStaff}-barista minimum, so the fix is closing earlier or running one barista plus a manager for the last stretch.` : '';
+      ins.push(`<b>${losing.length} hour${losing.length > 1 ? 's' : ''}</b> lose money after barista pay with the current schedule${list}. ${fix}${minNote}`);
+    }
+    ins.push(weekNet > 0
+      ? `Across the whole week, matching barista shifts to customer traffic saves about <b>${money(weekNet)} a week</b>, roughly <b>${money(weekNet * 52)} a year</b>, while adding coverage where rushes need it.`
+      : `Across the whole week, covering every rush properly costs about ${money(-weekNet)} more per week, and the over-staffed hours you trim (${money(weekOverCost)}) help pay for it.`);
+    $('st-insights').innerHTML = ins.map((t, k) => `<li><span class="n">${k + 1}</span><span>${t}</span></li>`).join('');
+  }
+
   /* ---------- Profitability by season ---------- */
   let season = 'all';
   // Revenue, ingredient cost and gross profit per item for one or more seasons (last 52 weeks, selected location)
@@ -541,6 +720,7 @@
 
     const H = heat(A.tx / P);
     $('heat-desc').textContent = `Share of weekly orders by day and hour · ${locName}`;
+    staffing();
 
     const inStore = A.sales - A.mobile - A.catering;
     segBar('ch-seg', 'ch-legend', [['In-store', inStore, '--s1'], ['Mobile order-ahead', A.mobile, '--s2'], ['Catering', A.catering, '--s3']]);
