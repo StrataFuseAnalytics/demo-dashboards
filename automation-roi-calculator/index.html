@@ -26,7 +26,8 @@
   .sf-head h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
   .sf-head p.sub { margin: 4px 0 0; color: #c9d6dc; font-size: 14px; max-width: 720px; }
 
-  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: 5fr 7fr; align-items: start; }
+  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: 1fr; }
+  .calc { display: grid; gap: 16px; grid-template-columns: 5fr 7fr; align-items: start; min-width: 0; }
   .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; min-width: 0; position: relative; }
   .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
   .card .desc { font-size: 13px; color: var(--text-2); margin: 2px 0 0; }
@@ -36,6 +37,14 @@
   .inputs { position: sticky; top: 16px; }
   .group { border-top: 1px solid var(--grid); padding-top: 14px; margin-top: 14px; }
   .group-title { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  details.more { border-top: 1px solid var(--grid); margin-top: 14px; padding-top: 12px; }
+  details.more summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--series-1); padding: 4px 0; }
+  details.more summary::-webkit-details-marker { display: none; }
+  details.more summary::after { content: '+'; font-size: 18px; font-weight: 400; line-height: 1; }
+  details.more[open] summary::after { content: '−'; }
+  details.more summary:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; border-radius: 4px; }
+  .more-note { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+  details.more[open] .more-note { display: none; }
   .preset { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .preset button { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 16px; padding: 5px 11px; cursor: pointer; }
   .preset button:hover { background: var(--page); }
@@ -106,7 +115,7 @@
   .fine { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
 
   @media (max-width: 960px) {
-    .sf-main { grid-template-columns: 1fr; }
+    .calc { grid-template-columns: 1fr; }
     .inputs { position: static; }
   }
   @media (max-width: 560px) {
@@ -137,6 +146,7 @@
   </header>
 
   <main class="sf-main">
+    <div class="calc">
     <section class="card inputs" aria-labelledby="in-title">
       <h2 id="in-title">Your process</h2>
       <p class="desc">Start from an example, then adjust anything.</p>
@@ -146,14 +156,18 @@
         <p class="group-title">Time spent today</p>
         <div id="f-time"></div>
       </div>
-      <div class="group">
-        <p class="group-title">Errors and rework</p>
-        <div id="f-errors"></div>
-      </div>
-      <div class="group">
-        <p class="group-title">Automation investment</p>
-        <div id="f-cost"></div>
-      </div>
+      <details class="more" id="more">
+        <summary>See additional automation options</summary>
+        <p class="more-note" id="more-note"></p>
+        <div class="group">
+          <p class="group-title">Errors and rework</p>
+          <div id="f-errors"></div>
+        </div>
+        <div class="group">
+          <p class="group-title">Automation investment</p>
+          <div id="f-cost"></div>
+        </div>
+      </details>
     </section>
 
     <div class="mini" id="mini" aria-hidden="true">
@@ -207,6 +221,7 @@
         </details>
       </section>
     </div>
+    </div><!-- /.calc: keeps the pinned input panel from sliding over the sections below -->
 
     <div class="cta">
       <p>Want numbers based on your actual processes?<small>An Operations &amp; Workflow assessment maps your real workflows and identifies which automations pay off fastest.</small></p>
@@ -374,6 +389,7 @@
 
     chart(r);
     $('m-v').textContent = `${money(r.net)} · ${$('r-payback').textContent}`;
+    $('more-note').textContent = `Currently using ${fmt(state.errors)} errors/month at ${money(state.errCost, false)} each, a ${money(state.setup, false)} setup cost and ${money(state.monthly, false)}/month in tools.`;
 
     const noun = NOUN[preset];
     const ins = [];
@@ -392,8 +408,12 @@
     t.hidden = !show; c.hidden = show; e.target.textContent = show ? 'View as chart' : 'View as table';
     if (!show) update();
   });
-  // hide the mobile summary bar once the full results are on screen
-  new IntersectionObserver(es => $('mini').classList.toggle('away', es[0].isIntersecting), { threshold: 0.05 }).observe($('results'));
+  // phone summary bar: show it only while the full results are still below the screen,
+  // so it never sits on top of the results, the call to action or the footer note
+  const syncMini = () => $('mini').classList.toggle('away', $('results').getBoundingClientRect().top < window.innerHeight - 40);
+  window.addEventListener('scroll', syncMini, { passive: true });
+  window.addEventListener('resize', syncMini);
+  syncMini();
   let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(update, 120); });
 
   FIELDS.forEach(f => f.sync()); setPreset(preset); update();
