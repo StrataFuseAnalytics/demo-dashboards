@@ -80,6 +80,32 @@
   .data-table td small { color: var(--muted); }
   .mbar { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: #d6e5f7; vertical-align: middle; margin-right: 8px; overflow: hidden; }
   .mbar span { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 16px; padding: 5px 11px; cursor: pointer; }
+  .chips button:hover { background: var(--page); }
+  .chips button[aria-pressed="true"] { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+  .chips button:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+  .p-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .p-stats div { background: var(--page); border-radius: 8px; padding: 10px 12px; }
+  .p-stats .v { font-size: 22px; font-weight: 600; }
+  .p-stats .l { font-size: 12px; color: var(--text-2); }
+  .p-row { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 12px; align-items: center; min-height: 36px; }
+  .p-row .n { font-size: 13px; color: var(--text-2); text-align: right; }
+  .p-track { display: flex; gap: 2px; height: 20px; }
+  .p-track span { display: block; height: 100%; }
+  .p-track .c { background: var(--s2); }
+  .p-track .g { background: var(--s1); border-radius: 0 4px 4px 0; }
+  .p-row .v { font-size: 12px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .p-row .v b { color: var(--text-1); }
+  .p-row:hover .p-track { outline: 2px solid var(--brand-ink); outline-offset: 2px; border-radius: 4px; }
+  .p-insights { margin-top: 18px; border-top: 1px solid var(--grid); padding-top: 16px; }
+  .role { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 10px; background: var(--page); color: var(--text-2); white-space: nowrap; }
+  @media (max-width: 760px) {
+    .p-stats { grid-template-columns: 1fr 1fr; }
+    .p-row { grid-template-columns: 96px minmax(0, 1fr); row-gap: 2px; }
+    .p-row .n { font-size: 12px; }
+    .p-row .v { grid-column: 2; margin-bottom: 6px; }
+  }
   [hidden] { display: none !important; }
 
   .heat-legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 10px; }
@@ -191,8 +217,18 @@
     </section>
 
     <section class="card s12">
-      <div class="card-head"><div><h2>Menu performance</h2><p class="desc" id="menu-desc"></p></div></div>
-      <div style="overflow-x:auto"><table class="data-table" id="menu"></table></div>
+      <div class="card-head" style="flex-wrap:wrap">
+        <div><h2>What's really profitable</h2><p class="desc" id="profit-desc"></p></div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="chips" id="season" role="group" aria-label="Season"></div>
+          <button class="tbl-toggle" data-for="profit">View as table</button>
+        </div>
+      </div>
+      <div class="p-stats" id="p-stats"></div>
+      <div class="legend" style="margin-top:14px"><span><i class="sq" style="background:var(--s2)"></i>Ingredient &amp; packaging cost</span><span><i class="sq" style="background:var(--s1)"></i>Gross profit</span><span style="color:var(--muted)">Full bar = revenue</span></div>
+      <div class="chart" id="profit"></div>
+      <div style="overflow-x:auto" id="profit-table" hidden></div>
+      <ol class="insights p-insights" id="p-insights"></ol>
     </section>
 
     <div class="cta">
@@ -255,7 +291,28 @@
     ['Breakfast sandwich', 'Food', 7.95, 2.95, 0.09, 0.09], ['Butter croissant', 'Food', 4.25, 1.40, 0.08, 0.04],
     ['Blueberry muffin', 'Food', 3.95, 1.05, 0.06, -0.06], ['Avocado toast', 'Food', 9.50, 3.40, 0.04, 0.12],
     ['Matcha latte', 'Tea', 6.25, 1.65, 0.05, 0.22], ['Bagged beans (12 oz)', 'Retail', 17.00, 7.20, 0.02, 0.07],
-  ].map(([name, cat, price, cost, share, yoy]) => ({ name, cat, price, cost, share, yoy, margin: 1 - cost / price }));
+  ].map(([name, cat, price, base, share, yoy]) => {
+    const cost = base * 1.3; // fully loaded: ingredients, cups, lids, sleeves and waste, so menu-level food cost matches the ~30% in prime cost
+    return { name, cat, price, cost, share, yoy, margin: 1 - cost / price };
+  });
+  // Seasonal multipliers, ordered [winter, spring, summer, fall]
+  const SEASONS = {
+    all:    { name: 'All year', months: null },
+    fall:   { name: 'Fall',   months: [8, 9, 10], span: 'Sep–Nov', i: 3 },
+    winter: { name: 'Winter', months: [11, 0, 1], span: 'Dec–Feb', i: 0 },
+    spring: { name: 'Spring', months: [2, 3, 4],  span: 'Mar–May', i: 1 },
+    summer: { name: 'Summer', months: [5, 6, 7],  span: 'Jun–Aug', i: 2 },
+  };
+  const SEAS_MIX = { // how much of each item sells in each season vs. its yearly average
+    'Latte': [1.1, 1, 0.8, 1.1], 'Drip coffee': [1.15, 1, 0.85, 1.05], 'Cold brew': [0.45, 1.1, 1.9, 0.8],
+    'Maple spice latte': [0.35, 0, 0, 2.9], 'Cappuccino': [1.15, 1, 0.8, 1.05], 'Chai latte': [1.3, 0.95, 0.7, 1.15],
+    'Breakfast sandwich': [1, 1, 0.95, 1.05], 'Butter croissant': [1, 1, 1, 1], 'Blueberry muffin': [1.05, 1.05, 0.9, 1],
+    'Avocado toast': [0.85, 1.1, 1.15, 0.9], 'Matcha latte': [0.8, 1.25, 1.35, 0.8], 'Bagged beans (12 oz)': [1.9, 0.7, 0.6, 0.9],
+  };
+  const SEAS_COST = { // how much each item's ingredient cost moves by season
+    'Avocado toast': [1.25, 1, 0.9, 1.05], 'Blueberry muffin': [1.15, 1.05, 0.9, 1], 'Butter croissant': [1.06, 1, 1, 1.04],
+    'Cold brew': [1, 1, 1.06, 1], 'Maple spice latte': [1.08, 1, 1, 1],
+  };
   const LOYALTY = { members: 1840, visits: 5.6, ticketLift: 0.18 };
   const PRIME_TARGET = 0.60;
 
@@ -384,6 +441,80 @@
     $(legendId).innerHTML = parts.map(([n, v, c]) => `<span><i class="sq" style="background:var(${c})"></i>${n} <b>${money(v)}</b></span>`).join('');
   }
 
+  /* ---------- Profitability by season ---------- */
+  let season = 'all';
+  // Revenue, ingredient cost and gross profit per item for one or more seasons (last 52 weeks, selected location)
+  function profitData(key) {
+    const yr = series().slice(W - 52);
+    const keys = key === 'all' ? ['winter', 'spring', 'summer', 'fall'] : [key];
+    const out = MENU.map(it => ({ ...it, rev: 0, cogs: 0, units: 0 }));
+    let seasonSales = 0;
+    keys.forEach(k => {
+      const s = SEASONS[k], sales = sum(yr.filter(r => s.months.includes(r.d.getMonth())).map(r => r.sales));
+      seasonSales += sales;
+      const wts = MENU.map(it => it.share * SEAS_MIX[it.name][s.i]), tw = sum(wts);
+      MENU.forEach((it, j) => {
+        const rev = sales * wts[j] / tw, costMult = (SEAS_COST[it.name] || [1, 1, 1, 1])[s.i];
+        out[j].rev += rev; out[j].cogs += rev * (it.cost / it.price) * costMult; out[j].units += rev / it.price;
+      });
+    });
+    out.forEach(o => { o.gp = o.rev - o.cogs; o.m = o.rev ? o.gp / o.rev : 0; });
+    return { items: out.filter(o => o.rev >= 1).sort((a, b) => b.gp - a.gp), total: seasonSales };
+  }
+  const seasonBox = $('season');
+  Object.entries(SEASONS).forEach(([k, s]) => {
+    const b = document.createElement('button'); b.textContent = s.name; b.dataset.s = k;
+    b.setAttribute('aria-pressed', k === season ? 'true' : 'false');
+    b.addEventListener('click', () => { season = k; seasonBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); profit(); });
+    seasonBox.appendChild(b);
+  });
+
+  function profit() {
+    const { items } = profitData(season), annual = profitData('all').items;
+    const S = SEASONS[season], when = season === 'all' ? 'the last 12 months' : `${S.name.toLowerCase()} (${S.span})`;
+    const locName = state.loc === 'All' ? 'Both cafés' : LOCS[state.loc].name;
+    $('profit-desc').textContent = `Revenue vs. ingredient and packaging cost per item · ${locName} · ${season === 'all' ? 'last 12 months' : S.name + ', ' + S.span}`;
+    const rev = sum(items.map(i => i.rev)), cogs = sum(items.map(i => i.cogs)), gp = rev - cogs;
+    $('p-stats').innerHTML = [[money(rev), 'Menu revenue'], [money(cogs), 'Ingredient & packaging cost'], [money(gp), 'Gross profit'], [pct(gp / rev), 'Gross margin']].map(([v, l]) => `<div><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+
+    // roles
+    const medRev = [...items].map(i => i.rev).sort((a, b) => a - b)[Math.floor(items.length / 2)];
+    const role = (it, rank) => rank < 3 ? 'Profit driver' : it.m < 0.66 ? 'Cost-heavy' : it.m >= 0.74 && it.rev < medRev ? 'Hidden gem' : 'Steady';
+
+    // bars
+    const box = $('profit'), maxRev = Math.max(...items.map(i => i.rev));
+    box.innerHTML = items.map((it, k) => `<div class="p-row" data-k="${k}" tabindex="0" aria-label="${it.name}: revenue ${money(it.rev)}, cost ${money(it.cogs)}, profit ${money(it.gp)}, ${pct(it.m)} margin">
+        <div class="n">${it.name}</div>
+        <div class="p-track" style="width:${it.rev / maxRev * 100}%"><span class="c" style="flex:${it.cogs} 1 0"></span><span class="g" style="flex:${it.gp} 1 0"></span></div>
+        <div class="v"><b>${money(it.gp)}</b> profit · ${pct(it.m)}</div></div>`).join('');
+    const tt = tip(box);
+    box.querySelectorAll('.p-row').forEach(row => {
+      const it = items[row.dataset.k], k = +row.dataset.k;
+      const show = e => { const b = box.getBoundingClientRect(), r = row.getBoundingClientRect(); tt.show(`<div class="t">${it.name} · ${role(it, k)}</div><div class="r">Revenue ${money(it.rev)}</div><div class="r"><i style="background:${css('--s2')}"></i>Cost ${money(it.cogs)} (${pct(1 - it.m)})</div><div class="r"><i style="background:${css('--s1')}"></i>Profit ${money(it.gp)} (${pct(it.m)})</div><div class="r" style="color:#c9d6dc">${Math.round(it.units).toLocaleString('en-US')} sold · $${it.price.toFixed(2)} each</div>`, e && e.clientX ? e.clientX - b.left : r.width / 2, r.top - b.top + r.height / 2); };
+      row.addEventListener('pointermove', show); row.addEventListener('focus', () => show());
+      row.addEventListener('pointerleave', () => tt.hide()); row.addEventListener('blur', () => tt.hide());
+    });
+    $('profit-table').innerHTML = `<table class="data-table"><thead><tr><th>Item</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Cost</th><th class="num">Gross profit</th><th class="num">Margin</th><th>Takeaway</th></tr></thead><tbody>${items.map((it, k) => `<tr><td>${it.name}</td><td class="num">${Math.round(it.units).toLocaleString('en-US')}</td><td class="num">${money(it.rev)}</td><td class="num">${money(it.cogs)}</td><td class="num"><b>${money(it.gp)}</b></td><td class="num">${pct(it.m)}</td><td><span class="role">${role(it, k)}</span></td></tr>`).join('')}</tbody></table>`;
+
+    // insights
+    const top = items[0];
+    const drag = items.filter(i => i.rev / rev >= 0.05).sort((a, b) => a.m - b.m)[0];
+    const ins = [`<b>${top.name}</b> is the biggest profit maker in ${when}: <b>${money(top.gp)}</b> after ingredient costs, ${pct(top.gp / gp)} of all gross profit.`];
+    if (drag) ins.push(`<b>${drag.name}</b> brings in ${money(drag.rev)}, but <b>${pct(1 - drag.m)}</b> of it goes to ingredients. Raising its price by $0.50 would add about <b>${money(drag.units * 0.5)}</b> in profit ${season === 'all' ? 'a year' : 'this season'}.`);
+    if (season === 'all') {
+      const seasonal = MENU.map(it => { const best = Math.max(...SEAS_MIX[it.name]), si = SEAS_MIX[it.name].indexOf(best); return { it, conc: best / sum(SEAS_MIX[it.name]), si }; }).sort((a, b) => b.conc - a.conc)[0];
+      const sName = Object.values(SEASONS).find(s => s.i === seasonal.si).name.toLowerCase();
+      ins.push(`<b>${seasonal.it.name}</b> earns ${pct(seasonal.conc)} of its yearly sales in ${sName}. Use the season buttons above to see how the profit picture shifts, and plan inventory and promotions around it.`);
+    } else {
+      const totA = sum(annual.map(i => i.gp));
+      const shift = items.map(i => { const a = annual.find(x => x.name === i.name); return { i, s: i.gp / gp, a: a ? a.gp / totA : 0 }; }).sort((x, y) => (y.s - y.a) - (x.s - x.a))[0];
+      if (shift.s - shift.a > 0.01) ins.push(`In ${S.name.toLowerCase()}, <b>${shift.i.name}</b> jumps to ${pct(shift.s)} of gross profit (vs. ${pct(shift.a)} across the year). Stock up and feature it on the menu board.`);
+      const costUp = items.map(i => ({ i, up: (SEAS_COST[i.name] || [1, 1, 1, 1])[S.i] })).filter(x => x.up > 1.04 && x.i.m < 0.72).sort((a, b) => b.up - a.up).map(x => x.i)[0];
+      if (costUp) ins.push(`Ingredient costs for <b>${costUp.name}</b> run about ${pct((SEAS_COST[costUp.name][S.i]) - 1)} higher in ${S.name.toLowerCase()}, which squeezes its margin to ${pct(costUp.m)}. Consider a seasonal price or a lower-cost swap.`);
+    }
+    $('p-insights').innerHTML = ins.map((t, k) => `<li><span class="n">${k + 1}</span><span>${t}</span></li>`).join('');
+  }
+
   /* ---------- Render ---------- */
   function render() {
     const P = state.period, all = series(), cur = all.slice(W - P), ly = all.slice(W - P - 52, W - 52);
@@ -422,9 +553,7 @@
 
     // menu (scaled to selected sales)
     const items = MENU.map(it => { const rev = A.sales * it.share * (1 + (R() - 0.5) * 0); return { ...it, rev, units: rev / it.price, gp: rev * it.margin }; }).sort((a, b) => b.rev - a.rev);
-    const maxM = Math.max(...items.map(i => i.margin));
-    $('menu-desc').textContent = `Top items by revenue · ${locName} · last ${periodName()}`;
-    $('menu').innerHTML = `<thead><tr><th>Item</th><th class="hide-sm">Category</th><th class="num">Units sold</th><th class="num">Revenue</th><th>Gross margin</th><th class="num hide-sm">vs. last year</th></tr></thead><tbody>${items.map(i => `<tr><td>${i.name}</td><td class="hide-sm"><small>${i.cat}</small></td><td class="num">${Math.round(i.units).toLocaleString('en-US')}</td><td class="num">${money(i.rev)}</td><td style="white-space:nowrap"><span class="mbar"><span style="width:${i.margin / maxM * 100}%"></span></span>${pct(i.margin)}</td><td class="num hide-sm"><b class="${i.yoy >= 0 ? 'up-good' : 'down-bad'}">${i.yoy >= 0 ? '▲' : '▼'} ${Math.abs(i.yoy * 100).toFixed(0)}%</b></td></tr>`).join('')}</tbody>`;
+    profit();
 
     // insights
     const yoy = A.sales / B.sales - 1;
