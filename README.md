@@ -25,3 +25,9 @@ All data is sample data. The organizations named (Harbor Point Biosciences, Rive
 ## Contact
 
 Want a dashboard like this built on your own data? [Book an initial consultation](https://www.stratafuseanalytics.com/contact).
+
+## Copyright
+
+© 2026 StrataFuse Analytics. All rights reserved.
+
+These demos are shared publicly to illustrate StrataFuse Analytics' work. No license is granted to copy, modify, redistribute or reuse the code, design or content, in whole or in part, without written permission.
