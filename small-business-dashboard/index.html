@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Small Business Dashboard · StrataFuse Analytics demo</title>
+<style>
+  .sf {
+    color-scheme: light;
+    --brand-ink: #08161b; --brand-slate: #39494e; --brand-mist: #a6bfcb; --brand-paper: #f4f4f4;
+    --surface: #ffffff; --page: #f4f4f4;
+    --text-1: #08161b; --text-2: #4b5a5f; --muted: #7d8a8f;
+    --grid: #e4e8ea; --axis: #c5cfd3; --border: rgba(8,22,27,0.10);
+    --s1: #2a78d6; --s1-wash: rgba(42,120,214,0.10); --s2: #eb6834; --s3: #1baf7a;
+    --reference: #8e9a9f;
+    --good: #0ca30c; --good-text: #006300; --warning: #fab219; --warning-text: #8a5a00; --critical: #d03b3b; --critical-text: #b42727;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    color: var(--text-1); background: var(--page); line-height: 1.4; min-height: 100vh; padding-bottom: 28px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+
+  .sf-head { background: var(--brand-ink); color: #fff; padding: 22px 28px 20px; }
+  .sf-head-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; max-width: 1240px; margin: 0 auto; }
+  .sf-eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-mist); margin: 0 0 6px; }
+  .sf-head h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .sf-head p.sub { margin: 4px 0 0; color: #c9d6dc; font-size: 14px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: var(--brand-slate); color: #e6eef1; padding: 3px 8px; border-radius: 4px; margin-left: 8px; vertical-align: 3px; }
+  .filters { display: flex; gap: 18px; flex-wrap: wrap; }
+  .filter { display: flex; flex-direction: column; gap: 6px; }
+  .filter > span { font-size: 12px; color: var(--brand-mist); }
+  .seg { display: inline-flex; flex-wrap: wrap; background: rgba(255,255,255,.08); border-radius: 8px; padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: 13px; color: #d9e4e8; background: transparent; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .seg button:hover { background: rgba(255,255,255,.08); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--brand-ink); font-weight: 600; }
+  .seg button:focus-visible { outline: 2px solid var(--brand-mist); outline-offset: 1px; }
+
+  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; position: relative; min-width: 0; }
+  .s12 { grid-column: span 12; } .s8 { grid-column: span 8; } .s7 { grid-column: span 7; } .s5 { grid-column: span 5; } .s4 { grid-column: span 4; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .desc { font-size: 13px; color: var(--text-2); margin: 2px 0 0; }
+  .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+  .tbl-toggle { font: inherit; font-size: 12px; color: var(--text-2); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+  .tbl-toggle:hover { background: var(--page); }
+
+  .kpis { grid-column: span 12; display: grid; gap: 16px; grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+  .tile .label { font-size: 13px; color: var(--text-2); margin: 0 0 6px; }
+  .tile .value { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+  .tile.hero .value { font-size: 52px; line-height: 1.05; }
+  .tile .delta { font-size: 13px; margin-top: 4px; color: var(--text-2); }
+  .tile .delta b { font-weight: 600; }
+  .tile .extra { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .up-good { color: var(--good-text); } .down-bad { color: var(--critical-text); }
+  .spark { margin-top: 10px; display: block; }
+  .meter { margin-top: 12px; }
+  .meter-track { height: 8px; border-radius: 4px; background: #d6e5f7; overflow: hidden; position: relative; }
+  .meter-fill { height: 100%; border-radius: 4px; background: var(--s1); }
+  .meter-cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 5px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { font-family: inherit; }
+  .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .lbl { font-size: 12px; fill: var(--text-2); }
+  .val { font-size: 12px; fill: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin: 0 0 8px; flex-wrap: wrap; align-items: center; }
+  .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+  .legend i.sq { width: 10px; height: 10px; border-radius: 2px; vertical-align: -1px; }
+  .legend b { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: var(--brand-ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity .08s; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .tip .t { color: var(--brand-mist); font-size: 11px; margin-bottom: 3px; }
+  .tip .r { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .tip .r i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--grid); }
+  .data-table th { font-weight: 600; color: var(--text-2); font-size: 12px; }
+  .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .data-table td small { color: var(--muted); }
+  .mbar { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: #d6e5f7; vertical-align: middle; margin-right: 8px; overflow: hidden; }
+  .mbar span { display: block; height: 100%; background: var(--s1); border-radius: 3px; }
+  [hidden] { display: none !important; }
+
+  .heat-legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+  .heat-legend .ramp { display: flex; gap: 2px; }
+  .heat-legend .ramp span { width: 22px; height: 10px; border-radius: 2px; }
+
+  .insights { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+  .insights li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; }
+  .insights .n { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-paper); color: var(--brand-slate); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .insights b { font-weight: 600; }
+  .insight-card { border-top: 3px solid var(--brand-slate); }
+
+  .seg-bar { display: flex; gap: 2px; height: 28px; margin-top: 6px; }
+  .seg-bar div { border-radius: 4px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .divider { border-top: 1px solid var(--grid); margin: 18px 0 14px; }
+  .mini-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 4px; }
+  .mini-stats .v { font-size: 26px; font-weight: 600; }
+  .mini-stats .l { font-size: 12px; color: var(--text-2); }
+
+  .cta { grid-column: span 12; background: var(--brand-slate); color: #fff; border-radius: 10px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .cta p { margin: 0; font-size: 15px; } .cta p small { display: block; color: #c9d6dc; font-size: 13px; margin-top: 2px; }
+  .cta a { background: #fff; color: var(--brand-ink); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 6px; }
+  .cta a:hover { background: var(--brand-paper); }
+  .fine { grid-column: span 12; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+
+  @media (max-width: 960px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .s8, .s7, .s5, .s4 { grid-column: span 12; }
+  }
+  @media (max-width: 560px) {
+    .sf-head, .sf-main { padding-left: 16px; padding-right: 16px; }
+    .kpis { grid-template-columns: 1fr; }
+    .tile.hero .value { font-size: 44px; }
+    .hide-sm { display: none; }
+    .data-table th, .data-table td { padding: 9px 6px; }
+    .mbar { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sf">
+  <header class="sf-head">
+    <div class="sf-head-row">
+      <div>
+        <p class="sf-eyebrow">StrataFuse Analytics · Performance Intelligence Reporting</p>
+        <h1>Small Business Dashboard <span class="badge">Sample data</span></h1>
+        <p class="sub">Maple &amp; Mill Coffee Co. (fictional client) · 2 cafés · Data through Oct 25, 2026</p>
+      </div>
+      <div class="filters" role="group" aria-label="Dashboard filters">
+        <div class="filter"><span id="lbl-period">Period</span>
+          <div class="seg" id="f-period" aria-labelledby="lbl-period">
+            <button data-v="4">Last 4 weeks</button><button data-v="13" aria-pressed="true">Last 13 weeks</button><button data-v="52">Last 52 weeks</button>
+          </div>
+        </div>
+        <div class="filter"><span id="lbl-loc">Location</span>
+          <div class="seg" id="f-loc" aria-labelledby="lbl-loc">
+            <button data-v="All" aria-pressed="true">Both cafés</button><button data-v="downtown">Downtown</button><button data-v="northside">Northside</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="sf-main">
+    <section class="kpis" aria-label="Key metrics">
+      <div class="card tile hero">
+        <p class="label">Net sales</p>
+        <div class="value" id="k-sales">–</div>
+        <div class="delta" id="k-sales-d"></div>
+        <div class="meter" aria-hidden="true"><div class="meter-track"><div class="meter-fill" id="k-goal-bar"></div></div>
+          <div class="meter-cap"><span id="k-goal">–</span><span id="k-goal-t">–</span></div></div>
+      </div>
+      <div class="card tile"><p class="label">Transactions</p><div class="value" id="k-tx">–</div><div class="delta" id="k-tx-d"></div><svg class="spark" id="s-tx" height="28"></svg></div>
+      <div class="card tile"><p class="label">Average ticket</p><div class="value" id="k-tkt">–</div><div class="delta" id="k-tkt-d"></div><svg class="spark" id="s-tkt" height="28"></svg></div>
+      <div class="card tile"><p class="label">Prime cost <span style="color:var(--muted)">(food + labor)</span></p><div class="value" id="k-prime">–</div><div class="delta" id="k-prime-d"></div><div class="extra" id="k-prime-x"></div></div>
+    </section>
+
+    <section class="card s8">
+      <div class="card-head"><div><h2>Weekly sales vs. last year</h2><p class="desc" id="trend-desc"></p></div>
+        <button class="tbl-toggle" data-for="trend">View as table</button></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>This year</span><span><i style="background:var(--reference)"></i>Same week last year</span></div>
+      <div class="chart" id="trend"></div>
+      <div id="trend-table" hidden></div>
+    </section>
+
+    <section class="card s4 insight-card">
+      <div class="card-head"><div><h2>What the data is telling us</h2><p class="desc">Analyst insights, updated with your filters</p></div></div>
+      <ol class="insights" id="insights"></ol>
+    </section>
+
+    <section class="card s7">
+      <div class="card-head"><div><h2>When customers come in</h2><p class="desc" id="heat-desc">Share of weekly orders by day and hour</p></div></div>
+      <div class="chart" id="heat"></div>
+      <div class="heat-legend"><span>Fewer orders</span><div class="ramp" id="ramp"></div><span>More orders</span></div>
+    </section>
+
+    <section class="card s5">
+      <div class="card-head"><div><h2>How customers order</h2><p class="desc">Share of sales by channel, selected period</p></div></div>
+      <div class="seg-bar" id="ch-seg" role="img"></div>
+      <div class="legend" id="ch-legend" style="margin-top:8px"></div>
+      <div class="divider"></div>
+      <h2 style="font-size:14px;margin-bottom:10px">Loyalty program</h2>
+      <div class="mini-stats">
+        <div><div class="v" id="l-share">–</div><div class="l">of orders from members</div></div>
+        <div><div class="v" id="l-visits">–</div><div class="l">visits per member / month</div></div>
+        <div><div class="v" id="l-members">–</div><div class="l">active members</div></div>
+        <div><div class="v" id="l-ticket">–</div><div class="l">higher ticket than non-members</div></div>
+      </div>
+    </section>
+
+    <section class="card s12">
+      <div class="card-head"><div><h2>Menu performance</h2><p class="desc" id="menu-desc"></p></div></div>
+      <div style="overflow-x:auto"><table class="data-table" id="menu"></table></div>
+    </section>
+
+    <div class="cta">
+      <p>Want this kind of clarity for your business?<small>StrataFuse connects your point-of-sale, scheduling and bookkeeping data into one dashboard you'll actually use.</small></p>
+      <a href="https://www.stratafuseanalytics.com/contact" target="_top">Book your initial consultation</a>
+    </div>
+    <p class="fine">All figures are generated sample data for demonstration purposes. Maple &amp; Mill Coffee Co. is a fictional business.<br>© 2026 StrataFuse Analytics. All rights reserved.</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  /* ---------- Sample data (deterministic) ---------- */
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const R = rng(9021);
+  const W = 104; // two years of weeks, last week ending Oct 25, 2026
+  const weekEnd = i => new Date(2026, 9, 25 - (W - 1 - i) * 7);
+  const fmtDate = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const LOCS = {
+    downtown:  { name: 'Downtown',  sales: 14600, ticket: 9.2,  g: 0.0016, summer: -0.09, weekendBias: false },
+    northside: { name: 'Northside', sales: 9700,  ticket: 10.9, g: 0.0030, summer: 0.03,  weekendBias: true },
+  };
+  const L = Object.keys(LOCS);
+  const data = {};
+  L.forEach(k => {
+    const p = LOCS[k];
+    data[k] = Array.from({ length: W }, (_, i) => {
+      const d = weekEnd(i), mo = d.getMonth();
+      const season = 1 + ([9, 10, 11].includes(mo) ? 0.11 : 0) + ([5, 6, 7].includes(mo) ? p.summer : 0) + (mo === 0 ? -0.07 : 0) + (mo === 11 && d.getDate() > 20 ? -0.12 : 0);
+      const sales = p.sales * Math.pow(1 + p.g, i) * season * (1 + (R() - 0.5) * 0.07);
+      const ticket = p.ticket * (1 + i * 0.0006) * (1 + (R() - 0.5) * 0.03);
+      const goal = p.sales * Math.pow(1 + p.g + 0.0004, i) * season;
+      const cogs = sales * (0.305 - i * 0.00006) * (1 + (R() - 0.5) * 0.03);
+      const labor = sales * (0.335 - i * 0.00012) * (1 + (R() - 0.5) * 0.04) * (k === 'northside' ? 1.03 : 1);
+      const mobileShare = 0.18 + i * 0.0012 + (k === 'downtown' ? 0.04 : 0);
+      const cateringShare = k === 'downtown' ? 0.09 : 0.05;
+      return { d, sales, tx: sales / ticket, goal, cogs, labor, mobile: sales * mobileShare, catering: sales * cateringShare, members: sales / ticket * (0.31 + i * 0.0009) };
+    });
+  });
+  // Day x hour traffic shape (share of weekly orders)
+  const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], HOURS = Array.from({ length: 13 }, (_, i) => 6 + i);
+  const shape = k => {
+    const m = DAYS.map((_, di) => HOURS.map(h => {
+      const weekend = di >= 5;
+      let v = 0.2;
+      if (k === 'downtown') v += weekend ? (h >= 8 && h <= 12 ? 0.9 : 0.25) : (h >= 7 && h <= 9 ? 2.4 : h === 12 ? 1.5 : h >= 14 ? 0.35 : 0.8);
+      else v += weekend ? (h >= 8 && h <= 11 ? 2.3 : h <= 14 ? 1.1 : 0.4) : (h >= 7 && h <= 9 ? 1.1 : h >= 15 && h <= 16 ? 0.8 : 0.55);
+      if (k === 'downtown' && di === 4 && h >= 14) v *= 0.7;
+      return v * (1 + (R() - 0.5) * 0.15);
+    }));
+    const t = m.flat().reduce((a, b) => a + b, 0);
+    return m.map(r => r.map(v => v / t));
+  };
+  const HEAT = { downtown: shape('downtown'), northside: shape('northside') };
+  // Menu
+  const MENU = [
+    ['Latte', 'Espresso drinks', 5.75, 1.15, 0.17, 0.02], ['Drip coffee', 'Brewed', 3.25, 0.45, 0.14, -0.03],
+    ['Cold brew', 'Brewed', 5.25, 0.70, 0.10, 0.14], ['Maple spice latte', 'Seasonal', 6.50, 1.40, 0.08, 0.31],
+    ['Cappuccino', 'Espresso drinks', 5.25, 1.05, 0.07, 0.01], ['Chai latte', 'Tea', 5.50, 1.20, 0.06, 0.05],
+    ['Breakfast sandwich', 'Food', 7.95, 2.95, 0.09, 0.09], ['Butter croissant', 'Food', 4.25, 1.40, 0.08, 0.04],
+    ['Blueberry muffin', 'Food', 3.95, 1.05, 0.06, -0.06], ['Avocado toast', 'Food', 9.50, 3.40, 0.04, 0.12],
+    ['Matcha latte', 'Tea', 6.25, 1.65, 0.05, 0.22], ['Bagged beans (12 oz)', 'Retail', 17.00, 7.20, 0.02, 0.07],
+  ].map(([name, cat, price, cost, share, yoy]) => ({ name, cat, price, cost, share, yoy, margin: 1 - cost / price }));
+  const LOYALTY = { members: 1840, visits: 5.6, ticketLift: 0.18 };
+  const PRIME_TARGET = 0.60;
+
+  /* ---------- Helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const css = n => getComputedStyle(document.querySelector('.sf')).getPropertyValue(n).trim();
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const money = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : v >= 1e4 ? '$' + Math.round(v / 1e3) + 'K' : v >= 1e3 ? '$' + (v / 1e3).toFixed(1) + 'K' : '$' + Math.round(v);
+  const num = v => v >= 1e4 ? Math.round(v / 1e3) + 'K' : Math.round(v).toLocaleString('en-US');
+  const pct = (v, d = 0) => (v * 100).toFixed(d) + '%';
+  const state = { period: 13, loc: 'All' };
+  const locsIn = () => state.loc === 'All' ? L : [state.loc];
+  const periodName = () => state.period === 52 ? '52 weeks' : state.period + ' weeks';
+
+  function series() {
+    const ks = locsIn();
+    return Array.from({ length: W }, (_, i) => {
+      const rs = ks.map(k => data[k][i]);
+      const o = { d: rs[0].d };
+      ['sales', 'tx', 'goal', 'cogs', 'labor', 'mobile', 'catering', 'members'].forEach(f => o[f] = sum(rs.map(r => r[f])));
+      return o;
+    });
+  }
+  const agg = rows => { const o = {}; ['sales', 'tx', 'goal', 'cogs', 'labor', 'mobile', 'catering', 'members'].forEach(f => o[f] = sum(rows.map(r => r[f]))); o.ticket = o.sales / o.tx; o.prime = (o.cogs + o.labor) / o.sales; return o; };
+  function delta(curr, prev, { kind = 'pct', goodUp = true } = {}) {
+    let d, txt;
+    if (kind === 'pct') { d = curr / prev - 1; txt = (d >= 0 ? '+' : '−') + Math.abs(d * 100).toFixed(1) + '%'; }
+    else if (kind === 'pts') { d = (curr - prev) * 100; txt = (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1) + ' pts'; }
+    else { d = curr - prev; txt = (d >= 0 ? '+' : '−') + '$' + Math.abs(d).toFixed(2); }
+    const good = goodUp ? d >= 0 : d <= 0;
+    return `<b class="${good ? 'up-good' : 'down-bad'}">${d >= 0 ? '▲' : '▼'} ${txt}</b> vs. same ${periodName()} last year`;
+  }
+  function tip(box) {
+    let t = box.querySelector('.tip'); if (!t) { t = document.createElement('div'); t.className = 'tip'; box.appendChild(t); }
+    return { show(html, x, y) { t.innerHTML = html; t.style.opacity = 1; const w = t.offsetWidth; let l = x + 14; if (l + w > box.clientWidth) l = x - w - 14; t.style.left = Math.max(0, l) + 'px'; t.style.top = Math.max(0, y - t.offsetHeight / 2) + 'px'; }, hide() { t.style.opacity = 0; } };
+  }
+  function spark(svg, vals, hi) {
+    svg.innerHTML = ''; const w = svg.parentElement.clientWidth - 40, h = 28; svg.setAttribute('width', w);
+    const lo = Math.min(...vals), mx = Math.max(...vals), pad = 4;
+    const x = i => pad + i * (w - 2 * pad) / (vals.length - 1), y = v => h - pad - (v - lo) / ((mx - lo) || 1) * (h - 2 * pad);
+    const pts = vals.map((v, i) => `${x(i)},${y(v)}`), split = Math.max(0, vals.length - hi);
+    el('polyline', { points: pts.slice(0, split + 1).join(' '), fill: 'none', stroke: css('--brand-mist'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('polyline', { points: pts.slice(split).join(' '), fill: 'none', stroke: css('--s1'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('circle', { cx: x(vals.length - 1), cy: y(vals.at(-1)), r: 4, fill: css('--s1'), stroke: '#fff', 'stroke-width': 2 }, svg);
+  }
+  const STATUS = {
+    'On target':  ['--good', '--good-text', '<path d="M4 8.2l2.4 2.4L12 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'],
+    'Watch':      ['--warning', '--warning-text', '<path d="M8 4.2v4.6" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.1" fill="#0b0b0b"/>'],
+  };
+  const badge = s => `<span class="status" style="color:var(${STATUS[s][1]})"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(${STATUS[s][0]})"/>${STATUS[s][2]}</svg>${s}</span>`;
+
+  /* ---------- Trend ---------- */
+  function trend(cur, ly) {
+    const box = $('trend'); box.querySelectorAll('svg').forEach(s => s.remove());
+    const Wd = box.clientWidth, H = 260, m = { t: 10, r: 70, b: 26, l: 52 }, iw = Wd - m.l - m.r, ih = H - m.t - m.b;
+    const svg = el('svg', { width: Wd, height: H, role: 'img', 'aria-label': 'Line chart of weekly sales this year versus the same week last year' }); box.prepend(svg);
+    const rows = cur.map((r, i) => ({ d: r.d, a: r.sales, b: ly[i].sales }));
+    const vmax = Math.max(...rows.flatMap(r => [r.a, r.b])), step = vmax > 20000 ? 5000 : 2500, top = Math.ceil(vmax * 1.05 / step) * step;
+    const x = i => m.l + (rows.length === 1 ? iw / 2 : i * iw / (rows.length - 1)), y = v => m.t + ih - v / top * ih;
+    for (let v = 0; v <= top; v += step) {
+      el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = v === 0 ? '$0' : '$' + v / 1000 + 'K';
+    }
+    const every = rows.length > 26 ? 8 : rows.length > 8 ? 3 : 1;
+    rows.forEach((r, i) => { if ((rows.length - 1 - i) % every === 0) el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = fmtDate(r.d); });
+    const line = k => rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r[k])}`).join('');
+    el('path', { d: line('a') + `L${x(rows.length - 1)},${y(0)}L${x(0)},${y(0)}Z`, fill: css('--s1-wash') }, svg);
+    el('path', { d: line('b'), fill: 'none', stroke: css('--reference'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('path', { d: line('a'), fill: 'none', stroke: css('--s1'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    const li = rows.length - 1, last = rows[li];
+    el('circle', { cx: x(li), cy: y(last.a), r: 4, fill: css('--s1'), stroke: '#fff', 'stroke-width': 2 }, svg);
+    const ya = y(last.a), yb = y(last.b), sep = Math.abs(ya - yb) >= 14;
+    const la = sep ? ya : (ya < yb ? Math.min(ya, yb - 7) : Math.max(ya, yb + 7)), lb = sep ? yb : (ya < yb ? la + 14 : la - 14);
+    el('text', { x: x(li) + 10, y: la + 4, class: 'val' }, svg).textContent = money(last.a);
+    el('text', { x: x(li) + 10, y: lb + 4, class: 'lbl' }, svg).textContent = 'Last year';
+    const cross = el('line', { y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1, opacity: 0 }, svg);
+    const dot = el('circle', { r: 5, fill: css('--s1'), stroke: '#fff', 'stroke-width': 2, opacity: 0 }, svg);
+    const hit = el('rect', { x: m.l - 10, y: m.t, width: iw + 20, height: ih, fill: 'transparent' }, svg);
+    const tt = tip(box);
+    hit.addEventListener('pointermove', e => {
+      const i = Math.max(0, Math.min(li, Math.round((e.clientX - svg.getBoundingClientRect().left - m.l) / (iw / Math.max(1, li))))), r = rows[i];
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(r.a)); dot.setAttribute('opacity', 1);
+      const ch = r.a / r.b - 1;
+      tt.show(`<div class="t">Week ending ${fmtDate(r.d)}</div><div class="r"><i style="background:${css('--s1')}"></i>This year ${money(r.a)}</div><div class="r"><i style="background:${css('--reference')}"></i>Last year ${money(r.b)}</div><div class="r" style="margin-top:3px;color:#c9d6dc">${ch >= 0 ? '+' : '−'}${Math.abs(ch * 100).toFixed(1)}% vs. last year</div>`, x(i), y(r.a));
+    });
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); tt.hide(); });
+    $('trend-table').innerHTML = `<table class="data-table"><thead><tr><th>Week ending</th><th class="num">This year</th><th class="num">Last year</th><th class="num">Change</th></tr></thead><tbody>${rows.map(r => `<tr><td>${fmtDate(r.d)}</td><td class="num">${money(r.a)}</td><td class="num">${money(r.b)}</td><td class="num">${(r.a / r.b - 1 >= 0 ? '+' : '−') + Math.abs((r.a / r.b - 1) * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ---------- Heatmap ---------- */
+  const RAMP = ['#eef4fc', '#cde2fb', '#9ec5f4', '#6da7ec', '#3987e5', '#256abf', '#184f95'];
+  $('ramp').innerHTML = RAMP.map(c => `<span style="background:${c}"></span>`).join('');
+  function heat(weeklyTx) {
+    const ks = locsIn(), wts = ks.map(k => sum(data[k].slice(W - state.period).map(r => r.tx)));
+    const tot = sum(wts);
+    const M = DAYS.map((_, di) => HOURS.map((_, hi) => sum(ks.map((k, j) => HEAT[k][di][hi] * wts[j] / tot))));
+    const box = $('heat'); box.innerHTML = '';
+    const Wd = box.clientWidth, narrow = Wd < 520, labelW = 40, cellGap = 2, top = 18;
+    const cw = (Wd - labelW) / HOURS.length, ch = narrow ? 26 : 30, H = top + DAYS.length * ch;
+    const svg = el('svg', { width: Wd, height: H, role: 'img', 'aria-label': 'Heatmap of orders by day of week and hour of day' }, box);
+    const mx = Math.max(...M.flat()), mn = Math.min(...M.flat());
+    HOURS.forEach((h, hi) => { if (!narrow || hi % 2 === 0) el('text', { x: labelW + hi * cw + cw / 2, y: 12, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = (h > 12 ? h - 12 : h) + (h >= 12 ? 'p' : 'a'); });
+    const tt = tip(box);
+    DAYS.forEach((d, di) => {
+      el('text', { x: 0, y: top + di * ch + ch / 2 + 4, class: 'lbl' }, svg).textContent = d;
+      HOURS.forEach((h, hi) => {
+        const v = M[di][hi], idx = Math.min(RAMP.length - 1, Math.floor((v - mn) / (mx - mn + 1e-9) * RAMP.length));
+        const r = el('rect', { x: labelW + hi * cw + cellGap / 2, y: top + di * ch + cellGap / 2, width: cw - cellGap, height: ch - cellGap, rx: 3, fill: RAMP[idx] }, svg);
+        r.addEventListener('pointermove', e => { const b = box.getBoundingClientRect(); tt.show(`<div class="t">${d} · ${(h > 12 ? h - 12 : h)}${h >= 12 ? 'pm' : 'am'}–${((h + 1) > 12 ? h - 11 : h + 1)}${h + 1 >= 12 ? 'pm' : 'am'}</div><div class="r">${pct(v, 1)} of weekly orders</div><div class="r" style="color:#c9d6dc">≈ ${Math.round(v * weeklyTx).toLocaleString('en-US')} orders in a typical week</div>`, e.clientX - b.left, e.clientY - b.top); r.setAttribute('stroke', css('--brand-ink')); r.setAttribute('stroke-width', 1.5); });
+        r.addEventListener('pointerleave', () => { tt.hide(); r.removeAttribute('stroke'); });
+      });
+    });
+    const weekdayAM = sum(DAYS.slice(0, 5).map((_, di) => sum(M[di].slice(1, 4))));   // Mon–Fri 7–10am
+    const weekendAM = sum(DAYS.slice(5).map((_, di) => sum(M[di + 5].slice(2, 6))));    // Sat–Sun 8am–12pm
+    const afternoon = sum(DAYS.slice(0, 5).map((_, di) => sum(M[di].slice(8))));        // Mon–Fri 2pm–7pm
+    return { weekdayAM, weekendAM, afternoon };
+  }
+
+  function segBar(id, legendId, parts) {
+    const t = sum(parts.map(p => p[1])), bar = $(id); bar.innerHTML = '';
+    bar.setAttribute('aria-label', parts.map(([n, v]) => `${n} ${pct(v / t)}`).join(', '));
+    parts.forEach(([n, v, c]) => { const d = document.createElement('div'); d.style.flex = `${v} 1 0`; d.style.background = css(c); d.title = `${n}: ${pct(v / t)}`; bar.appendChild(d); requestAnimationFrame(() => { if (d.clientWidth > 44) d.textContent = pct(v / t); }); });
+    $(legendId).innerHTML = parts.map(([n, v, c]) => `<span><i class="sq" style="background:var(${c})"></i>${n} <b>${money(v)}</b></span>`).join('');
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    const P = state.period, all = series(), cur = all.slice(W - P), ly = all.slice(W - P - 52, W - 52);
+    const A = agg(cur), B = agg(ly), att = A.sales / A.goal;
+    $('k-sales').textContent = money(A.sales);
+    $('k-sales-d').innerHTML = delta(A.sales, B.sales);
+    $('k-goal-bar').style.width = Math.min(100, att * 100) + '%';
+    $('k-goal').textContent = pct(att) + ' of sales goal';
+    $('k-goal-t').textContent = 'Goal ' + money(A.goal);
+    $('k-tx').textContent = num(A.tx);
+    $('k-tx-d').innerHTML = delta(A.tx, B.tx);
+    $('k-tkt').textContent = '$' + A.ticket.toFixed(2);
+    $('k-tkt-d').innerHTML = delta(A.ticket, B.ticket, { kind: 'money' });
+    $('k-prime').textContent = pct(A.prime, 1);
+    $('k-prime-d').innerHTML = delta(A.prime, B.prime, { kind: 'pts', goodUp: false });
+    $('k-prime-x').innerHTML = `${badge(A.prime <= PRIME_TARGET ? 'On target' : 'Watch')} <span style="margin-left:4px">Target: ${pct(PRIME_TARGET)} or less</span>`;
+    const l26 = all.slice(W - 26), hi = Math.min(P, 26);
+    spark($('s-tx'), l26.map(r => r.tx), hi);
+    spark($('s-tkt'), l26.map(r => r.sales / r.tx), hi);
+
+    const locName = state.loc === 'All' ? 'Both cafés' : LOCS[state.loc].name;
+    $('trend-desc').textContent = `Weeks ending ${fmtDate(cur[0].d)} – ${fmtDate(cur.at(-1).d)}, 2026 · ${locName}`;
+    trend(cur, ly);
+
+    const H = heat(A.tx / P);
+    $('heat-desc').textContent = `Share of weekly orders by day and hour · ${locName}`;
+
+    const inStore = A.sales - A.mobile - A.catering;
+    segBar('ch-seg', 'ch-legend', [['In-store', inStore, '--s1'], ['Mobile order-ahead', A.mobile, '--s2'], ['Catering', A.catering, '--s3']]);
+    const mobileLY = B.mobile / B.sales;
+    const scale = state.loc === 'All' ? 1 : state.loc === 'downtown' ? 0.6 : 0.4;
+    $('l-share').textContent = pct(A.members / A.tx);
+    $('l-visits').textContent = LOYALTY.visits.toFixed(1);
+    $('l-members').textContent = Math.round(LOYALTY.members * scale).toLocaleString('en-US');
+    $('l-ticket').textContent = '+' + pct(LOYALTY.ticketLift);
+
+    // menu (scaled to selected sales)
+    const items = MENU.map(it => { const rev = A.sales * it.share * (1 + (R() - 0.5) * 0); return { ...it, rev, units: rev / it.price, gp: rev * it.margin }; }).sort((a, b) => b.rev - a.rev);
+    const maxM = Math.max(...items.map(i => i.margin));
+    $('menu-desc').textContent = `Top items by revenue · ${locName} · last ${periodName()}`;
+    $('menu').innerHTML = `<thead><tr><th>Item</th><th class="hide-sm">Category</th><th class="num">Units sold</th><th class="num">Revenue</th><th>Gross margin</th><th class="num hide-sm">vs. last year</th></tr></thead><tbody>${items.map(i => `<tr><td>${i.name}</td><td class="hide-sm"><small>${i.cat}</small></td><td class="num">${Math.round(i.units).toLocaleString('en-US')}</td><td class="num">${money(i.rev)}</td><td style="white-space:nowrap"><span class="mbar"><span style="width:${i.margin / maxM * 100}%"></span></span>${pct(i.margin)}</td><td class="num hide-sm"><b class="${i.yoy >= 0 ? 'up-good' : 'down-bad'}">${i.yoy >= 0 ? '▲' : '▼'} ${Math.abs(i.yoy * 100).toFixed(0)}%</b></td></tr>`).join('')}</tbody>`;
+
+    // insights
+    const yoy = A.sales / B.sales - 1;
+    const hr = h => (h > 12 ? h - 12 : h) + (h >= 12 ? 'pm' : 'am');
+    const topMargin = [...items].filter(i => i.cat !== 'Retail').sort((a, b) => b.margin - a.margin)[0];
+    const fastest = [...items].sort((a, b) => b.yoy - a.yoy)[0];
+    const ins = [
+      `Net sales reached <b>${money(A.sales)}</b>, ${yoy >= 0 ? 'up' : 'down'} <b>${pct(Math.abs(yoy), 1)}</b> from the same ${periodName()} last year, at ${pct(att)} of goal.`,
+      H.weekdayAM >= H.weekendAM
+        ? `The <b>weekday morning rush (7–10am)</b> brings in ${pct(H.weekdayAM)} of all orders, while weekday afternoons after 2pm bring in only ${pct(H.afternoon)}. Shifting staff hours toward mornings could trim labor without slowing the line.`
+        : `<b>Weekend late mornings (8am–noon)</b> bring in ${pct(H.weekendAM)} of all orders, edging out the weekday morning rush (${pct(H.weekdayAM)}). Weekend staffing should match weekday mornings, not trail them.`,
+      `Mobile order-ahead is now <b>${pct(A.mobile / A.sales)}</b> of sales (from ${pct(mobileLY)} last year). A dedicated pickup shelf would keep the morning line moving.`,
+      `<b>${topMargin.name}</b> has the highest margin on the menu at ${pct(topMargin.margin)}, and <b>${fastest.name}</b> is the fastest grower (+${pct(fastest.yoy)}). Both are worth featuring on the menu board.`,
+    ];
+    $('insights').innerHTML = ins.map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('');
+  }
+
+  document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    if (seg.id === 'f-period') state.period = +b.dataset.v; else state.loc = b.dataset.v;
+    render();
+  }));
+  document.querySelectorAll('.seg button:not([aria-pressed])').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('.tbl-toggle').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.for, chart = $(id), table = $(id + '-table'), show = table.hidden;
+    table.hidden = !show; chart.hidden = show; btn.textContent = show ? 'View as chart' : 'View as table';
+    if (!show) render();
+  }));
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+  render();
+})();
+</script>
+</body>
+</html>

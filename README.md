@@ -8,6 +8,7 @@ Interactive sample dashboards that show the kind of executive reporting [StrataF
 |---|---|
 | [Revenue Performance Dashboard](revenue-dashboard/) | Revenue vs. target, win rate, sales cycle, pipeline coverage, product mix, deal health, and analyst insights that update with the filters |
 | [Nonprofit Impact Dashboard](nonprofit-dashboard/) | Meals provided vs. goal, households served, cost per meal, volunteer hours, revenue by source, donor retention, spending breakdown and a program scorecard, filterable by program |
+| [Small Business Dashboard](small-business-dashboard/) | Two-location coffee shop: weekly sales vs. last year, transactions, average ticket, prime cost, busiest-hours heatmap, ordering channels, loyalty and menu performance, filterable by period and location |
 | [Sample Opportunity Discovery Audit](discovery-audit/) | Findings report for a fictional distributor: operational health scorecard, value-vs-effort opportunity matrix, filterable findings table and a phased 6-month roadmap |
 | [Automation ROI Calculator](automation-roi-calculator/) | Hours freed, annual savings, payback period and 3-year ROI from automating a repetitive process, using the visitor's own numbers |
 | [Sample 90-Day Strategic Roadmap](strategy-roadmap/) | Plan a fictional nonprofit built through Strategic Advisory: three priorities, week-by-week initiative timeline with owners and status, progress measures, stop-doing decisions and risks |
@@ -20,7 +21,7 @@ To embed one on a Wix page: **Add → Embed Code → Embed HTML**, choose **Code
 
 ## Data
 
-All data is sample data. The organizations named (Harbor Point Biosciences, Riverbend Community Food Network, Summit Ridge Supply Co., Harborlight Youth Alliance) are fictional. **No real client data belongs in this repository.**
+All data is sample data. The organizations named (Harbor Point Biosciences, Riverbend Community Food Network, Maple & Mill Coffee Co., Summit Ridge Supply Co., Harborlight Youth Alliance) are fictional. **No real client data belongs in this repository.**
 
 ## Contact
 
