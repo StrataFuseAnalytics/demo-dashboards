@@ -7,6 +7,7 @@ Interactive sample dashboards that show the kind of executive reporting [StrataF
 | Dashboard | What it shows |
 |---|---|
 | [Revenue Performance Dashboard](revenue-dashboard/) | Revenue vs. target, win rate, sales cycle, pipeline coverage, product mix, deal health, and analyst insights that update with the filters |
+| [Sample Opportunity Discovery Audit](discovery-audit/) | Findings report for a fictional distributor: operational health scorecard, value-vs-effort opportunity matrix, filterable findings table and a phased 6-month roadmap |
 | [Automation ROI Calculator](automation-roi-calculator/) | Hours freed, annual savings, payback period and 3-year ROI from automating a repetitive process, using the visitor's own numbers |
 
 ## Viewing a dashboard

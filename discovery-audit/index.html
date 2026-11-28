@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample Opportunity Discovery Audit · StrataFuse Analytics</title>
+<style>
+  .sf {
+    color-scheme: light;
+    --brand-ink: #08161b; --brand-slate: #39494e; --brand-mist: #a6bfcb; --brand-paper: #f4f4f4;
+    --surface: #ffffff; --page: #f4f4f4;
+    --text-1: #08161b; --text-2: #4b5a5f; --muted: #7d8a8f;
+    --grid: #e4e8ea; --axis: #c5cfd3; --border: rgba(8,22,27,0.10);
+    --cat-revenue: #2a78d6; --cat-operations: #eb6834; --cat-cost: #1baf7a;
+    --good: #0ca30c; --good-text: #006300; --warning: #fab219; --warning-text: #8a5a00; --critical: #d03b3b; --critical-text: #b42727;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    color: var(--text-1); background: var(--page); line-height: 1.4; min-height: 100vh; padding-bottom: 28px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+
+  .sf-head { background: var(--brand-ink); color: #fff; padding: 22px 28px 20px; }
+  .sf-head-in { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; }
+  .sf-eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-mist); margin: 0 0 6px; }
+  .sf-head h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .sf-head p.sub { margin: 4px 0 0; color: #c9d6dc; font-size: 14px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: var(--brand-slate); color: #e6eef1; padding: 3px 8px; border-radius: 4px; margin-left: 8px; vertical-align: 3px; }
+  .scope { font-size: 13px; color: #c9d6dc; text-align: right; }
+  .scope b { color: #fff; font-weight: 600; }
+
+  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; min-width: 0; position: relative; }
+  .s12 { grid-column: span 12; } .s8 { grid-column: span 8; } .s7 { grid-column: span 7; } .s5 { grid-column: span 5; } .s4 { grid-column: span 4; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .desc { font-size: 13px; color: var(--text-2); margin: 2px 0 0; }
+  .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; flex-wrap: wrap; }
+  .section-title { grid-column: span 12; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 -4px; }
+
+  /* Summary */
+  .summary-hero .label { font-size: 13px; color: var(--text-2); margin: 0 0 6px; }
+  .summary-hero .value { font-size: 56px; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; }
+  .summary-hero .note { font-size: 14px; color: var(--text-2); margin-top: 6px; max-width: 560px; }
+  .seg-bar { display: flex; gap: 2px; height: 28px; margin-top: 18px; }
+  .seg-bar div { border-radius: 4px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .legend b { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .stat .label { font-size: 13px; color: var(--text-2); margin: 0 0 4px; }
+  .stat .value { font-size: 28px; font-weight: 600; }
+  .stat .note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Scorecard */
+  .score-row { display: grid; grid-template-columns: minmax(130px, 1.2fr) 2fr 128px; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--grid); }
+  .score-row:last-child { border-bottom: 0; }
+  .score-name { font-size: 14px; }
+  .score-name small { display: block; font-size: 12px; color: var(--muted); }
+  .meter { display: flex; align-items: center; gap: 10px; }
+  .meter-track { flex: 1; height: 8px; border-radius: 4px; background: #e6edf1; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 4px; }
+  .meter b { font-size: 13px; font-variant-numeric: tabular-nums; min-width: 42px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+  /* Filters */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 16px; padding: 5px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .chips button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .chips button:hover { background: var(--page); }
+  .chips button[aria-pressed="true"] { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+  .chips button:focus-visible { outline: 2px solid var(--cat-revenue); outline-offset: 2px; }
+
+  /* Matrix */
+  .chart { position: relative; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { font-family: inherit; }
+  .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .axis-lbl { font-size: 12px; fill: var(--text-2); }
+  .quad { font-size: 12px; font-weight: 600; fill: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .dot { cursor: pointer; }
+  .dot text { font-size: 11px; font-weight: 700; fill: #fff; pointer-events: none; }
+  .dot.dim { opacity: .25; }
+  .tip { position: absolute; pointer-events: none; background: var(--brand-ink); color: #fff; font-size: 12px; padding: 9px 11px; border-radius: 6px; max-width: 280px; opacity: 0; transition: opacity .08s; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .tip .t { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .tip .r { color: #c9d6dc; font-variant-numeric: tabular-nums; }
+
+  /* Table */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td { text-align: left; padding: 10px; border-bottom: 1px solid var(--grid); vertical-align: top; }
+  .data-table th { font-weight: 600; color: var(--text-2); font-size: 12px; white-space: nowrap; }
+  .data-table th button { font: inherit; font-weight: 600; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .data-table td.f b { display: block; font-weight: 600; font-size: 14px; }
+  .data-table td.f span { color: var(--text-2); }
+  .data-table tr.hl td { background: #eef4fb; }
+  .data-table tr { scroll-margin-top: 80px; }
+  .idx { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; }
+  .cat { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .cat i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .pill { font-size: 12px; color: var(--text-2); background: var(--page); padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+
+  /* Roadmap */
+  .phases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .phase { border: 1px solid var(--grid); border-radius: 8px; padding: 14px 16px; border-top: 3px solid var(--brand-slate); }
+  .phase .when { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+  .phase h3 { font-size: 15px; margin: 4px 0 2px; }
+  .phase .pv { font-size: 22px; font-weight: 600; margin: 6px 0 10px; }
+  .phase .pv small { font-size: 12px; font-weight: 400; color: var(--text-2); }
+  .phase ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; font-size: 13px; }
+  .phase li { display: grid; grid-template-columns: 22px 1fr auto; gap: 8px; align-items: center; }
+  .phase li .v { color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .cum { margin-top: 16px; }
+  .cum-bar { display: flex; gap: 2px; height: 10px; }
+  .cum-bar div { border-radius: 4px; }
+  .cum-cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+  .method { font-size: 13px; color: var(--text-2); display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .method b { display: block; font-size: 22px; color: var(--text-1); font-weight: 600; }
+
+  .cta { grid-column: span 12; background: var(--brand-slate); color: #fff; border-radius: 10px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .cta p { margin: 0; font-size: 15px; } .cta p small { display: block; color: #c9d6dc; font-size: 13px; margin-top: 2px; }
+  .cta a { background: #fff; color: var(--brand-ink); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 6px; }
+  .cta a:hover { background: var(--brand-paper); }
+  .fine { grid-column: span 12; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+
+  @media (max-width: 960px) {
+    .s8, .s7, .s5, .s4 { grid-column: span 12; }
+    .phases { grid-template-columns: 1fr; }
+    .method { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .sf-head, .sf-main { padding-left: 16px; padding-right: 16px; }
+    .scope { text-align: left; }
+    .summary-hero .value { font-size: 44px; }
+    .score-row { grid-template-columns: 1fr auto; }
+    .score-row .meter { grid-column: span 2; order: 3; }
+    .hide-sm { display: none; }
+    .data-table td.f span { display: none; }
+    .data-table th, .data-table td { padding: 10px 6px; }
+  }
+</style>
+</head>
+<body>
+<div class="sf">
+  <header class="sf-head">
+    <div class="sf-head-in">
+      <div>
+        <p class="sf-eyebrow">StrataFuse Analytics · Opportunity Discovery Audit</p>
+        <h1>Audit Findings Report <span class="badge">Sample</span></h1>
+        <p class="sub">Summit Ridge Supply Co. (fictional client) · Regional B2B distributor, 140 employees</p>
+      </div>
+      <div class="scope">Audit period <b>Sept – Oct 2026</b><br>Scope <b>Sales, operations &amp; finance</b></div>
+    </div>
+  </header>
+
+  <main class="sf-main">
+    <p class="section-title">Executive summary</p>
+    <section class="card s8 summary-hero">
+      <p class="label">Annual opportunity identified</p>
+      <div class="value" id="total">–</div>
+      <p class="note">Across 12 findings in sales, operations and cost. The five Phase 1 actions alone are worth <b id="p1-note">–</b> a year and can be completed within 30 days.</p>
+      <div class="seg-bar" id="seg" role="img"></div>
+      <div class="legend" id="seg-legend"></div>
+    </section>
+    <section class="card s4">
+      <div class="stats">
+        <div class="stat"><p class="label">Findings</p><div class="value">12</div><div class="note">across 3 areas</div></div>
+        <div class="stat"><p class="label">Quick wins</p><div class="value" id="qw">–</div><div class="note">high value, low effort</div></div>
+        <div class="stat"><p class="label">Hours recoverable</p><div class="value">3,100</div><div class="note">per year of staff time</div></div>
+        <div class="stat"><p class="label">Systems reviewed</p><div class="value">7</div><div class="note">CRM, ERP, billing &amp; more</div></div>
+      </div>
+    </section>
+
+    <p class="section-title">Where the business stands</p>
+    <section class="card s12">
+      <div class="card-head"><div><h2>Operational health scorecard</h2><p class="desc">Each area scored 1–5 against benchmarks for similar distributors</p></div></div>
+      <div id="scorecard"></div>
+    </section>
+
+    <p class="section-title">Where the opportunity is</p>
+    <section class="card s12">
+      <div class="card-head">
+        <div><h2>Opportunity matrix: value vs. effort</h2><p class="desc">Hover a finding for details, click to jump to it in the table</p></div>
+        <div class="chips" id="chips" role="group" aria-label="Filter by area"></div>
+      </div>
+      <div class="legend" id="mx-legend" style="margin:0 0 6px"></div>
+      <div class="chart" id="matrix"></div>
+    </section>
+
+    <section class="card s12">
+      <div class="card-head"><div><h2>All findings</h2><p class="desc" id="tbl-desc"></p></div></div>
+      <div style="overflow-x:auto"><table class="data-table" id="findings"></table></div>
+    </section>
+
+    <p class="section-title">What to do next</p>
+    <section class="card s12">
+      <div class="card-head"><div><h2>Recommended 6-month roadmap</h2><p class="desc">Sequenced so early wins fund the larger projects</p></div></div>
+      <div class="phases" id="phases"></div>
+      <div class="cum">
+        <div class="cum-bar" id="cum-bar" aria-hidden="true"></div>
+        <div class="cum-cap"><span>Opportunity captured by phase</span><span id="cum-total"></span></div>
+      </div>
+    </section>
+
+    <section class="card s12">
+      <div class="card-head"><div><h2>How we got here</h2><p class="desc">What went into this audit</p></div></div>
+      <div class="method">
+        <div><b>14</b>stakeholder interviews, from the warehouse floor to the CEO</div>
+        <div><b>3 yrs</b>of CRM, ERP and billing data analyzed</div>
+        <div><b>160</b>process steps mapped across order-to-cash</div>
+        <div><b>6 wks</b>from kickoff to findings presentation</div>
+      </div>
+    </section>
+
+    <div class="cta">
+      <p>What would an audit find in your organization?<small>Every Opportunity Discovery Audit ends with a report like this, built on your own data, plus a working session to walk through it.</small></p>
+      <a href="https://www.stratafuseanalytics.com/contact" target="_top">Book your initial consultation</a>
+    </div>
+    <p class="fine">Sample report for demonstration. Summit Ridge Supply Co. is a fictional company, and all figures are illustrative.</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const css = n => getComputedStyle(document.querySelector('.sf')).getPropertyValue(n).trim();
+  const money = v => v >= 1e6 ? '$' + (v / 1e6).toFixed(2) + 'M' : '$' + Math.round(v / 1e3) + 'K';
+  const sum = a => a.reduce((s, x) => s + x, 0);
+
+  const CATS = { Revenue: '--cat-revenue', Operations: '--cat-operations', Cost: '--cat-cost' };
+  const color = c => css(CATS[c]);
+  const effortLabel = e => e < 2.5 ? 'Low' : e < 3.5 ? 'Medium' : 'High';
+  const PHASES = [
+    { n: 1, when: 'Days 0–30', name: 'Quick wins' },
+    { n: 2, when: 'Days 30–90', name: 'Process fixes' },
+    { n: 3, when: 'Days 90–180', name: 'Strategic projects' },
+  ];
+
+  // [title, detail, category, annual value, effort 1–5, phase]
+  const F = [
+    ['Follow up on stalled quotes', '22% of quotes over $5K never get a follow-up. Automated reminders and a weekly open-quote review.', 'Revenue', 210000, 1.9, 1],
+    ['Add discount guardrails', '31% of small orders ship below list price with no approval. Set pricing floors and approval rules.', 'Revenue', 185000, 3.0, 2],
+    ['Win back lapsed accounts', '140 customers haven\'t ordered in 6+ months. A targeted win-back campaign with rep outreach.', 'Revenue', 160000, 1.5, 1],
+    ['Grow cross-category sales', '60% of accounts buy from only one product category. Rep playbook and in-order recommendations.', 'Revenue', 140000, 4.1, 3],
+    ['Automate order intake', '1,900 staff hours a year keying orders from email and PDFs. Automated capture into the ERP.', 'Operations', 95000, 3.1, 2],
+    ['Connect CRM and ERP', 'Customer and order data is entered twice. Integrate the two systems to remove duplicate entry.', 'Operations', 70000, 4.4, 3],
+    ['Automate weekly reporting', '12 hours a week building sales reports in spreadsheets. Replace with a live dashboard.', 'Operations', 38000, 2.0, 1],
+    ['Fix inventory visibility', '8% of orders ship late due to stockouts. Reorder alerts based on actual demand.', 'Operations', 120000, 3.3, 2],
+    ['Cancel unused software', '23 paid software seats haven\'t been used in 90+ days.', 'Cost', 28000, 1.0, 1],
+    ['Renegotiate freight rates', 'Carrier rates haven\'t been benchmarked in 3 years and invoices aren\'t audited.', 'Cost', 92000, 2.2, 1],
+    ['Prevent invoice errors', '3.1% of invoices need a credit memo. Add validation rules before invoices go out.', 'Cost', 55000, 2.6, 2],
+    ['Schedule shifts to demand', 'Warehouse overtime runs at 18%. Schedule shifts from order-volume forecasts.', 'Cost', 85000, 3.8, 3],
+  ].map((r, i) => ({ id: i + 1, title: r[0], detail: r[1], cat: r[2], value: r[3], effort: r[4], phase: r[5] }));
+
+  const X_SPLIT = 2.75, Y_SPLIT = 80000;
+  const quadrant = f => f.effort < X_SPLIT ? (f.value >= Y_SPLIT ? 'Quick win' : 'Fill-in') : (f.value >= Y_SPLIT ? 'Major project' : 'Deprioritize');
+  const total = sum(F.map(f => f.value));
+  const state = { cat: 'All', sort: 'value', hl: null };
+
+  /* ---------- Summary ---------- */
+  $('total').textContent = money(total);
+  $('qw').textContent = F.filter(f => quadrant(f) === 'Quick win').length;
+  $('p1-note').textContent = money(sum(F.filter(f => f.phase === 1).map(f => f.value)));
+  const byCat = Object.keys(CATS).map(c => [c, sum(F.filter(f => f.cat === c).map(f => f.value))]);
+  const seg = $('seg');
+  seg.setAttribute('aria-label', byCat.map(([c, v]) => `${c} ${money(v)}`).join(', '));
+  byCat.forEach(([c, v]) => { const d = document.createElement('div'); d.style.flex = `${v} 1 0`; d.style.background = color(c); d.textContent = Math.round(v / total * 100) + '%'; d.title = `${c}: ${money(v)}`; seg.appendChild(d); });
+  $('seg-legend').innerHTML = byCat.map(([c, v]) => `<span><i style="background:${color(c)}"></i>${c} <b>${money(v)}</b></span>`).join('');
+
+  /* ---------- Scorecard ---------- */
+  const SCORES = [
+    ['Data quality', 'Duplicate and incomplete customer records', 2.0],
+    ['Systems integration', 'CRM, ERP and billing don\'t share data', 1.5],
+    ['Pricing discipline', 'Discounts given without guardrails', 2.2],
+    ['Sales follow-through', 'Quote and pipeline management', 2.7],
+    ['Reporting & visibility', 'Manual, weekly and backward-looking', 2.8],
+    ['Customer retention', 'Healthy core base, rising churn in small accounts', 3.1],
+    ['Fulfillment', 'Strong team, held back by stockouts', 3.6],
+    ['Vendor & cost management', 'Good supplier terms, unaudited freight', 3.5],
+  ];
+  const STATUS = s => s >= 3.5 ? ['Strong', '--good', '--good-text', '<path d="M4 8.2l2.4 2.4L12 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>']
+    : s >= 2.5 ? ['Needs attention', '--warning', '--warning-text', '<path d="M8 4.2v4.6" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.1" fill="#0b0b0b"/>']
+    : ['Critical', '--critical', '--critical-text', '<path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'];
+  $('scorecard').innerHTML = SCORES.map(([n, d, s]) => {
+    const [lab, fill, text, icon] = STATUS(s);
+    return `<div class="score-row"><div class="score-name">${n}<small>${d}</small></div>
+      <div class="meter"><div class="meter-track"><div class="meter-fill" style="width:${s / 5 * 100}%;background:var(${fill})"></div></div><b>${s.toFixed(1)} / 5</b></div>
+      <span class="status" style="color:var(${text})"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(${fill})"/>${icon}</svg>${lab}</span></div>`;
+  }).join('');
+
+  /* ---------- Filters ---------- */
+  const chips = $('chips');
+  ['All', ...Object.keys(CATS)].forEach(c => {
+    const b = document.createElement('button'); b.dataset.c = c;
+    b.innerHTML = (c === 'All' ? '' : `<i style="background:${color(c)}"></i>`) + c;
+    b.setAttribute('aria-pressed', c === 'All' ? 'true' : 'false');
+    b.addEventListener('click', () => { state.cat = c; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); render(); });
+    chips.appendChild(b);
+  });
+  $('mx-legend').innerHTML = Object.keys(CATS).map(c => `<span><i style="background:${color(c)}"></i>${c}</span>`).join('');
+  const visible = f => state.cat === 'All' || f.cat === state.cat;
+
+  /* ---------- Matrix ---------- */
+  function matrix() {
+    const box = $('matrix'); box.innerHTML = '';
+    const W = box.clientWidth, narrow = W < 560, H = narrow ? 360 : 420, m = { t: 16, r: 18, b: 44, l: 58 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b, yMax = 250000;
+    const x = e => m.l + (e - 0.6) / (4.9 - 0.6) * iw, y = v => m.t + ih - v / yMax * ih;
+    const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': 'Scatter chart of findings by annual value and effort' }, box);
+    for (let v = 0; v <= yMax; v += 50000) {
+      el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = v === 0 ? '$0' : '$' + v / 1000 + 'K';
+    }
+    el('line', { x1: x(X_SPLIT), x2: x(X_SPLIT), y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1 }, svg);
+    el('line', { x1: m.l, x2: m.l + iw, y1: y(Y_SPLIT), y2: y(Y_SPLIT), stroke: css('--axis'), 'stroke-width': 1 }, svg);
+    const q = (t, xx, yy, anchor) => { el('text', { x: xx, y: yy, 'text-anchor': anchor, class: 'quad' }, svg).textContent = t; };
+    q('Quick wins', m.l + 8, m.t + 14, 'start');
+    q('Major projects', m.l + iw - 8, m.t + 14, 'end');
+    q('Fill-ins', m.l + 8, y(0) - 8, 'start');
+    q('Deprioritize', m.l + iw - 8, y(0) - 8, 'end');
+    el('text', { x: m.l, y: H - 6, class: 'axis-lbl' }, svg).textContent = '← Lower effort';
+    el('text', { x: m.l + iw, y: H - 6, 'text-anchor': 'end', class: 'axis-lbl' }, svg).textContent = 'Higher effort →';
+    el('text', { x: m.l + iw / 2, y: H - 6, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = narrow ? '' : 'Effort to implement';
+    el('text', { transform: `translate(14,${m.t + ih / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 'axis-lbl' }, svg).textContent = 'Annual value';
+
+    const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+    const r = narrow ? 10 : 12;
+    [...F].sort((a, b) => b.value - a.value).forEach(f => {
+      const g = el('g', { class: 'dot' + (visible(f) ? '' : ' dim'), tabindex: visible(f) ? 0 : -1, role: 'button', 'aria-label': `${f.id}. ${f.title}, ${money(f.value)} a year, ${effortLabel(f.effort).toLowerCase()} effort` }, svg);
+      el('circle', { cx: x(f.effort), cy: y(f.value), r: r + 2, fill: '#fff' }, g);
+      el('circle', { cx: x(f.effort), cy: y(f.value), r, fill: color(f.cat), stroke: state.hl === f.id ? css('--brand-ink') : 'none', 'stroke-width': 2 }, g);
+      el('text', { x: x(f.effort), y: y(f.value) + 4, 'text-anchor': 'middle' }, g).textContent = f.id;
+      const show = () => {
+        tip.innerHTML = `<div class="t">${f.id}. ${f.title}</div><div class="r">${money(f.value)} a year · ${effortLabel(f.effort)} effort · ${quadrant(f)}</div><div style="margin-top:5px">${f.detail}</div>`;
+        tip.style.opacity = 1;
+        const px = x(f.effort), py = y(f.value); let left = px + 18; if (left + tip.offsetWidth > W) left = px - tip.offsetWidth - 18;
+        tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, py - tip.offsetHeight / 2) + 'px';
+      };
+      const hide = () => { tip.style.opacity = 0; };
+      const go = () => { if (!visible(f)) return; state.hl = f.id; render(); const row = document.querySelector(`#findings tr[data-id="${f.id}"]`); row && row.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      g.addEventListener('pointerenter', show); g.addEventListener('pointerleave', hide);
+      g.addEventListener('focus', show); g.addEventListener('blur', hide);
+      g.addEventListener('click', go); g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+  }
+
+  /* ---------- Table ---------- */
+  function table() {
+    const rows = F.filter(visible).sort((a, b) => state.sort === 'value' ? b.value - a.value : state.sort === 'effort' ? a.effort - b.effort : a.id - b.id);
+    $('tbl-desc').textContent = `${rows.length} finding${rows.length > 1 ? 's' : ''} · ${money(sum(rows.map(f => f.value)))} a year${state.cat === 'All' ? '' : ' in ' + state.cat.toLowerCase()}`;
+    const th = (k, label, cls = '') => `<th class="${cls}"><button data-sort="${k}">${label}${state.sort === k ? (k === 'effort' ? ' ↑' : k === 'id' ? ' ↑' : ' ↓') : ''}</button></th>`;
+    $('findings').innerHTML = `<thead><tr>${th('id', '#')}<th>Finding</th><th class="hide-sm">Area</th>${th('value', 'Annual value', 'num')}${th('effort', 'Effort')}<th class="hide-sm">Phase</th></tr></thead><tbody>${rows.map(f => `
+      <tr data-id="${f.id}" class="${state.hl === f.id ? 'hl' : ''}">
+        <td><span class="idx" style="background:${color(f.cat)}">${f.id}</span></td>
+        <td class="f"><b>${f.title}</b><span>${f.detail}</span></td>
+        <td class="hide-sm"><span class="cat"><i style="background:${color(f.cat)}"></i>${f.cat}</span></td>
+        <td class="num"><b>${money(f.value)}</b></td>
+        <td><span class="pill">${effortLabel(f.effort)}</span></td>
+        <td class="hide-sm"><span class="pill">Phase ${f.phase}</span></td>
+      </tr>`).join('')}</tbody>`;
+    $('findings').querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => { state.sort = b.dataset.sort; table(); }));
+  }
+
+  /* ---------- Roadmap ---------- */
+  function roadmap() {
+    const pv = PHASES.map(p => sum(F.filter(f => f.phase === p.n).map(f => f.value)));
+    $('phases').innerHTML = PHASES.map((p, i) => {
+      const items = F.filter(f => f.phase === p.n).sort((a, b) => b.value - a.value);
+      return `<div class="phase"><div class="when">Phase ${p.n} · ${p.when}</div><h3>${p.name}</h3>
+        <div class="pv">${money(pv[i])} <small>a year</small></div>
+        <ul>${items.map(f => `<li><span class="idx" style="background:${color(f.cat)}">${f.id}</span><span>${f.title}</span><span class="v">${money(f.value)}</span></li>`).join('')}</ul></div>`;
+    }).join('');
+    const shades = ['#39494e', '#6e8187', '#a6bfcb'];
+    $('cum-bar').innerHTML = pv.map((v, i) => `<div style="flex:${v} 1 0;background:${shades[i]}" title="Phase ${i + 1}: ${money(v)}"></div>`).join('');
+    $('cum-total').textContent = `Phase 1 ${Math.round(pv[0] / total * 100)}% · Phase 2 ${Math.round(pv[1] / total * 100)}% · Phase 3 ${Math.round(pv[2] / total * 100)}% of ${money(total)}`;
+  }
+
+  function render() { matrix(); table(); }
+  roadmap(); render();
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(matrix, 120); });
+})();
+</script>
+</body>
+</html>
