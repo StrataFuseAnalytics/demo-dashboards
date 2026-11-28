@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sample 90-Day Strategic Roadmap · StrataFuse Analytics</title>
+<style>
+  .sf {
+    color-scheme: light;
+    --brand-ink: #08161b; --brand-slate: #39494e; --brand-mist: #a6bfcb; --brand-paper: #f4f4f4;
+    --surface: #ffffff; --page: #f4f4f4;
+    --text-1: #08161b; --text-2: #4b5a5f; --muted: #7d8a8f;
+    --grid: #e4e8ea; --axis: #c5cfd3; --border: rgba(8,22,27,0.10);
+    --p1: #2a78d6; --p2: #eb6834; --p3: #1baf7a;
+    --good: #0ca30c; --good-text: #006300; --warning: #fab219; --warning-text: #8a5a00; --critical: #d03b3b; --critical-text: #b42727;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    color: var(--text-1); background: var(--page); line-height: 1.4; min-height: 100vh; padding-bottom: 28px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+
+  .sf-head { background: var(--brand-ink); color: #fff; padding: 22px 28px 20px; }
+  .sf-head-in { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; }
+  .sf-eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-mist); margin: 0 0 6px; }
+  .sf-head h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .sf-head p.sub { margin: 4px 0 0; color: #c9d6dc; font-size: 14px; }
+  .badge { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: var(--brand-slate); color: #e6eef1; padding: 3px 8px; border-radius: 4px; margin-left: 8px; vertical-align: 3px; }
+  .scope { font-size: 13px; color: #c9d6dc; text-align: right; }
+  .scope b { color: #fff; font-weight: 600; }
+
+  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; min-width: 0; position: relative; }
+  .s12 { grid-column: span 12; } .s6 { grid-column: span 6; } .s3 { grid-column: span 3; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .desc { font-size: 13px; color: var(--text-2); margin: 2px 0 0; }
+  .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 14px; flex-wrap: wrap; }
+  .section-title { grid-column: span 12; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 10px 0 -4px; }
+
+  /* Priorities */
+  .prio { border-top: 3px solid var(--c); }
+  .prio .num { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .prio .num i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); display: inline-block; }
+  .prio h3 { font-size: 17px; margin: 6px 0 6px; }
+  .prio p { font-size: 13px; color: var(--text-2); margin: 0 0 12px; }
+  .prio .goal { font-size: 13px; border-top: 1px solid var(--grid); padding-top: 10px; }
+  .prio .goal b { display: block; font-size: 15px; margin-top: 2px; }
+  .progress-card .big { font-size: 44px; font-weight: 600; line-height: 1.05; }
+  .progress-card .big small { font-size: 18px; color: var(--text-2); font-weight: 400; }
+  .weekbar { display: flex; gap: 2px; margin: 12px 0 14px; }
+  .weekbar span { flex: 1; height: 8px; border-radius: 2px; background: #e6edf1; }
+  .weekbar span.on { background: var(--brand-slate); }
+  .counts { display: grid; gap: 8px; font-size: 13px; }
+  .counts div { display: flex; justify-content: space-between; align-items: center; }
+  .counts b { font-variant-numeric: tabular-nums; }
+
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+  /* Filters */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chips button { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 16px; padding: 5px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .chips button i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .chips button:hover { background: var(--page); }
+  .chips button[aria-pressed="true"] { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+  .chips button:focus-visible { outline: 2px solid var(--p1); outline-offset: 2px; }
+
+  /* Gantt */
+  .gantt { --label: 270px; --stat: 128px; position: relative; }
+  .g-row { display: grid; grid-template-columns: var(--label) minmax(0, 1fr) var(--stat); align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--grid); }
+  .g-row.head { min-height: 0; border-bottom: 1px solid var(--axis); padding-bottom: 6px; align-items: end; }
+  .g-row.ms { border-bottom: 1px solid var(--axis); min-height: 52px; }
+  .g-label { font-size: 13px; min-width: 0; }
+  .g-label b { font-weight: 600; display: block; }
+  .g-label small { color: var(--muted); font-size: 12px; }
+  .g-track { position: relative; height: 100%; min-height: 44px; }
+  .g-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(13, 1fr); pointer-events: none; }
+  .g-cols span { border-left: 1px solid var(--grid); }
+  .g-cols span:first-child { border-left: 0; }
+  .g-bar { position: absolute; top: 50%; height: 20px; transform: translateY(-50%); border-radius: 4px; background: var(--c); cursor: default; }
+  .g-bar.ns { background: transparent; border: 2px solid var(--c); }
+  .g-bar:hover, .g-bar:focus-visible { outline: 2px solid var(--brand-ink); outline-offset: 1px; }
+  .weeks { position: relative; display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); overflow: hidden; font-size: 11px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+  .months { display: grid; grid-template-columns: 4fr 5fr 4fr; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 4px; }
+  .months span { border-left: 1px solid var(--axis); padding-left: 6px; }
+  .months span:first-child { border-left: 0; padding-left: 0; }
+  .today { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--brand-ink); pointer-events: none; z-index: 2; }
+  .today span { position: absolute; top: -2px; left: 4px; font-size: 11px; font-weight: 700; color: var(--brand-ink); background: #fff; padding: 0 3px; white-space: nowrap; }
+  .ms-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .ms-mark i { width: 12px; height: 12px; background: var(--brand-slate); transform: rotate(45deg); border-radius: 2px; box-shadow: 0 0 0 2px #fff; }
+  .ms-mark span { font-size: 11px; color: var(--text-2); white-space: nowrap; }
+  .g-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); margin-top: 12px; align-items: center; }
+  .g-legend i { display: inline-block; width: 18px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .tip { position: absolute; pointer-events: none; background: var(--brand-ink); color: #fff; font-size: 12px; padding: 9px 11px; border-radius: 6px; max-width: 300px; opacity: 0; transition: opacity .08s; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .tip .t { font-weight: 600; font-size: 13px; margin-bottom: 3px; }
+  .tip .r { color: #c9d6dc; }
+
+  /* KPIs */
+  .kpi .label { font-size: 13px; color: var(--text-2); margin: 0 0 6px; }
+  .kpi .value { font-size: 28px; font-weight: 600; }
+  .kpi .value small { font-size: 14px; color: var(--text-2); font-weight: 400; }
+  .kpi-meter { position: relative; height: 8px; border-radius: 4px; background: #d6e5f7; margin: 14px 0 6px; }
+  .kpi-meter .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--p1); }
+  .kpi-meter .pace { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--brand-ink); }
+  .kpi-cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .kpi .st { margin-top: 10px; }
+
+  /* Lists */
+  .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .list li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; }
+  .list .ic { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-paper); color: var(--brand-slate); display: grid; place-items: center; font-size: 13px; font-weight: 700; }
+  .list small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; }
+  .cadence { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .cadence div { border-left: 3px solid var(--brand-mist); padding-left: 12px; font-size: 13px; color: var(--text-2); }
+  .cadence b { display: block; color: var(--text-1); font-size: 15px; margin-bottom: 2px; }
+
+  .cta { grid-column: span 12; background: var(--brand-slate); color: #fff; border-radius: 10px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .cta p { margin: 0; font-size: 15px; } .cta p small { display: block; color: #c9d6dc; font-size: 13px; margin-top: 2px; }
+  .cta a { background: #fff; color: var(--brand-ink); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 6px; }
+  .cta a:hover { background: var(--brand-paper); }
+  .fine { grid-column: span 12; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+
+  @media (max-width: 1100px) { .s3 { grid-column: span 6; } }
+  @media (max-width: 960px) {
+    .s6 { grid-column: span 12; }
+    .gantt { --label: 180px; --stat: 28px; }
+    .g-row .st-text { display: none; }
+    .g-label small { display: none; }
+    .ms-mark span { display: none; }
+    .cadence { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    .sf-head, .sf-main { padding-left: 16px; padding-right: 16px; }
+    .scope { text-align: left; }
+    .s3 { grid-column: span 12; }
+    .gantt { --label: 112px; }
+    .g-label { font-size: 12px; }
+    .weeks { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sf">
+  <header class="sf-head">
+    <div class="sf-head-in">
+      <div>
+        <p class="sf-eyebrow">StrataFuse Analytics · Strategy &amp; Transformation Sessions</p>
+        <h1>90-Day Strategic Roadmap <span class="badge">Sample</span></h1>
+        <p class="sub">Harborlight Youth Alliance (fictional client) · Youth mentoring nonprofit, 4 sites, 45 staff</p>
+      </div>
+      <div class="scope">Built in <b>2 strategy sessions</b> with leadership &amp; board<br>Plan window <b>Nov 2, 2026 – Jan 29, 2027</b></div>
+    </div>
+  </header>
+
+  <main class="sf-main">
+    <p class="section-title">Three priorities for the quarter</p>
+    <div id="priorities" style="display:contents"></div>
+    <section class="card s3 progress-card" aria-label="Progress">
+      <p style="margin:0 0 6px;font-size:13px;color:var(--text-2)">Progress check-in</p>
+      <div class="big">Week 6 <small>of 13</small></div>
+      <div class="weekbar" id="weekbar" aria-hidden="true"></div>
+      <div class="counts" id="counts"></div>
+    </section>
+
+    <p class="section-title">The plan, week by week</p>
+    <section class="card s12">
+      <div class="card-head">
+        <div><h2>Initiative timeline</h2><p class="desc">Who owns what, and when. Hover a bar for details.</p></div>
+        <div class="chips" id="chips" role="group" aria-label="Filter by priority"></div>
+      </div>
+      <div class="gantt" id="gantt"></div>
+      <div class="g-legend" id="g-legend"></div>
+    </section>
+
+    <p class="section-title">How we'll know it's working</p>
+    <div id="kpis" style="display:contents"></div>
+
+    <p class="section-title">Decisions and safeguards</p>
+    <section class="card s6">
+      <div class="card-head"><div><h2>What we agreed to stop doing</h2><p class="desc">Saying no is what makes room for the three priorities</p></div></div>
+      <ul class="list">
+        <li><span class="ic">✕</span><div>Pause spring gala planning until Q2<small>Frees about 120 staff hours this quarter for the recurring-giving push.</small></div></li>
+        <li><span class="ic">✕</span><div>No new program sites this quarter<small>Measure outcomes at the current four sites before expanding.</small></div></li>
+        <li><span class="ic">✕</span><div>Stop printing the monthly newsletter<small>Move to email only. It saves $9K a year and gives us open-rate data.</small></div></li>
+      </ul>
+    </section>
+    <section class="card s6">
+      <div class="card-head"><div><h2>Risks and how we'll handle them</h2><p class="desc">Flagged at the Week 6 check-in</p></div></div>
+      <ul class="list">
+        <li><span class="ic">!</span><div>Site managers are stretched thin on new intake forms<small>StrataFuse provides ready-made form templates, and one site pilots before the rollout.</small></div></li>
+        <li><span class="ic">!</span><div>Board availability over the holidays<small>The board chair schedules all peer-ask meetings by Week 7.</small></div></li>
+        <li><span class="ic">!</span><div>Year-end giving could cannibalize monthly sign-ups<small>Every year-end gift confirmation includes a one-click option to give monthly.</small></div></li>
+      </ul>
+    </section>
+
+    <section class="card s12">
+      <div class="card-head"><div><h2>How we'll keep it on track</h2></div></div>
+      <div class="cadence">
+        <div><b>Weekly · 30 minutes</b>Monday check-in with initiative owners. What moved, what's stuck, what's next.</div>
+        <div><b>Monthly · with the board</b>A one-page progress update and a live dashboard of the four measures above.</div>
+        <div><b>Week 13 · half day</b>A 90-day review session to score results and set the next quarter's priorities.</div>
+      </div>
+    </section>
+
+    <div class="cta">
+      <p>Ready to turn your analysis into a plan your team can execute?<small>Strategy &amp; Transformation Sessions end with a roadmap like this: clear priorities, owners, timelines and measures of success.</small></p>
+      <a href="https://www.stratafuseanalytics.com/contact" target="_top">Book your initial consultation</a>
+    </div>
+    <p class="fine">Sample roadmap for demonstration. Harborlight Youth Alliance is a fictional organization, and all figures are illustrative.</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NOW = 6, WEEKS = 13;
+
+  const PRIOS = [
+    { id: 'p1', name: 'Grow recurring donor revenue', area: 'Fundraising', why: 'Only 18% of revenue repeats month to month, which makes every year start from zero.', goal: '+$180K in annualized recurring giving' },
+    { id: 'p2', name: 'Prove program impact', area: 'Programs', why: 'Funders are asking for outcome data, and today only 40% of participants have tracked outcomes.', goal: 'Outcome tracking for 85% of participants' },
+    { id: 'p3', name: 'Free staff time for the mission', area: 'Operations', why: 'Program managers spend 30 hours a week on admin, much of it duplicate data entry.', goal: 'Cut admin time 25%, from 30 to 22 hrs/week' },
+  ];
+  const STATUS = {
+    'Done':        ['--good', '--good-text', '<path d="M4 8.2l2.4 2.4L12 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'],
+    'On track':    ['--p1', '--text-1', '<path d="M4.5 8h7M8.5 5l3 3-3 3" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+    'At risk':     ['--warning', '--warning-text', '<path d="M8 4.2v4.6" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.1" fill="#0b0b0b"/>'],
+    'Not started': ['--axis', '--text-2', '<circle cx="8" cy="8" r="2" fill="#fff"/>'],
+  };
+  const icon = s => { const [f, , p] = STATUS[s]; return `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="var(${f})"/>${p}</svg>`; };
+  const badge = (s, cls = '') => `<span class="status" style="color:var(${STATUS[s][1]})">${icon(s)}<span class="st-text ${cls}">${s}</span></span>`;
+
+  // [name, priority, owner, start week, end week, status, note]
+  const INIT = [
+    ['Launch monthly giving page and ask', 'p1', 'Development Director', 1, 4, 'Done', 'Live Nov 24, a week ahead of Giving Tuesday (Dec 1). 71 new monthly donors so far.'],
+    ['Convert one-time donors to monthly', 'p1', 'Development Director', 3, 9, 'On track', 'A 4-email series to 1,200 past donors. Email 2 of 4 has gone out.'],
+    ['Year-end campaign with monthly upsell', 'p1', 'Development team', 5, 9, 'On track', 'Campaign is live. Every gift confirmation offers a monthly option.'],
+    ['Board-led peer asks', 'p1', 'Board Chair', 6, 12, 'At risk', 'Holiday calendars are tight. Meetings must be scheduled by Week 7.'],
+    ['Define 5 core outcome measures', 'p2', 'Program Director', 1, 3, 'Done', 'Approved by the board program committee on Nov 18.'],
+    ['Standardize intake and outcome forms', 'p2', 'Site Managers', 3, 8, 'At risk', '2 of 4 sites have switched. Templates are being provided to speed up the rest.'],
+    ['Build board outcomes dashboard', 'p2', 'Data Lead + StrataFuse', 7, 12, 'Not started', 'Starts once forms are standardized at all four sites.'],
+    ['Publish first quarterly impact report', 'p2', 'Program Director', 12, 13, 'Not started', 'Draws directly from the new outcomes dashboard.'],
+    ['Map admin workflows, pick top 3 to automate', 'p3', 'Operations Manager', 1, 3, 'Done', 'Chosen: attendance logging, volunteer hours, and grant reporting prep.'],
+    ['Automate attendance and volunteer logging', 'p3', 'Operations Manager', 4, 10, 'On track', 'Attendance is automated at 3 sites. Volunteer hours are next.'],
+    ['Retire duplicate spreadsheets (14 → 3)', 'p3', 'Ops + Program teams', 8, 13, 'Not started', 'Begins after attendance automation is complete.'],
+  ].map(r => ({ name: r[0], p: r[1], owner: r[2], s: r[3], e: r[4], status: r[5], note: r[6] }));
+
+  const MILESTONES = [[4, 'Monthly giving live'], [9, 'Year-end close'], [11, 'Board check-in'], [13, '90-day review']];
+
+  /* ---------- Priorities + progress ---------- */
+  $('priorities').innerHTML = PRIOS.map((p, i) => `
+    <section class="card s3 prio" style="--c:var(--${p.id})">
+      <div class="num"><i></i>Priority ${i + 1} · ${p.area}</div>
+      <h3>${p.name}</h3><p>${p.why}</p>
+      <div class="goal">90-day goal<b>${p.goal}</b></div>
+    </section>`).join('');
+  $('weekbar').innerHTML = Array.from({ length: WEEKS }, (_, i) => `<span class="${i < NOW ? 'on' : ''}"></span>`).join('');
+  $('counts').innerHTML = Object.keys(STATUS).map(s => `<div>${badge(s)}<b>${INIT.filter(x => x.status === s).length}</b></div>`).join('') + `<div style="border-top:1px solid var(--grid);padding-top:8px"><span>Initiatives</span><b>${INIT.length}</b></div>`;
+
+  /* ---------- Gantt ---------- */
+  let filter = 'All';
+  const chips = $('chips');
+  [['All', 'All'], ...PRIOS.map(p => [p.id, p.area])].forEach(([id, label]) => {
+    const b = document.createElement('button'); b.dataset.p = id;
+    b.innerHTML = (id === 'All' ? '' : `<i style="background:var(--${id})"></i>`) + label;
+    b.setAttribute('aria-pressed', id === 'All' ? 'true' : 'false');
+    b.addEventListener('click', () => { filter = id; chips.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false')); gantt(); });
+    chips.appendChild(b);
+  });
+  $('g-legend').innerHTML = PRIOS.map(p => `<span><i style="background:var(--${p.id})"></i>${p.area}</span>`).join('') +
+    `<span><i style="border:2px solid var(--muted);background:transparent"></i>Outlined = not started</span><span><i style="width:2px;height:12px;background:var(--brand-ink);border-radius:0"></i>Today (Week ${NOW})</span>`;
+
+  const weekDate = (w, o = 0) => { const d = new Date(2026, 10, 2 + (w - 1) * 7 + o); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+  const pct = w => (w - 1) / WEEKS * 100;
+  const cols = '<div class="g-cols">' + '<span></span>'.repeat(WEEKS) + '</div>';
+  const todayLine = label => `<div class="today" style="left:${(NOW - 0.5) / WEEKS * 100}%">${label ? `<span>Today</span>` : ''}</div>`;
+
+  function gantt() {
+    const rows = INIT.filter(x => filter === 'All' || x.p === filter);
+    $('gantt').innerHTML = `
+      <div class="g-row head"><div class="g-label" style="font-size:12px;color:var(--muted)">Initiative · owner</div>
+        <div><div class="months"><span>Nov</span><span>Dec</span><span>Jan</span></div>
+        <div class="weeks">${Array.from({ length: WEEKS }, (_, i) => `<span>W${i + 1}</span>`).join('')}</div></div>
+        <div class="g-label" style="font-size:12px;color:var(--muted)"><span class="st-text">Status</span></div></div>
+      <div class="g-row ms"><div class="g-label"><b>Milestones</b></div>
+        <div class="g-track">${cols}${todayLine(true)}${MILESTONES.map(([w, l]) => `<div class="ms-mark" style="left:${(w - 0.5) / WEEKS * 100}%" title="Week ${w}: ${l}"><i></i><span>${l}</span></div>`).join('')}</div><div></div></div>
+      ${rows.map((x, i) => `
+      <div class="g-row"><div class="g-label"><b>${x.name}</b><small>${x.owner}</small></div>
+        <div class="g-track">${cols}${todayLine(false)}
+          <div class="g-bar ${x.status === 'Not started' ? 'ns' : ''}" tabindex="0" data-i="${INIT.indexOf(x)}"
+            aria-label="${x.name}, weeks ${x.s} to ${x.e}, ${x.status}"
+            style="--c:var(--${x.p});left:calc(${pct(x.s)}% + 2px);width:calc(${(x.e - x.s + 1) / WEEKS * 100}% - 4px)"></div></div>
+        <div>${badge(x.status)}</div></div>`).join('')}`;
+    const tip = document.createElement('div'); tip.className = 'tip'; $('gantt').appendChild(tip);
+    $('gantt').querySelectorAll('.g-bar').forEach(bar => {
+      const x = INIT[bar.dataset.i];
+      const show = () => {
+        tip.innerHTML = `<div class="t">${x.name}</div><div class="r">${x.owner} · W${x.s}–W${x.e} (${weekDate(x.s)} – ${weekDate(x.e, 4)}) · ${x.status}</div><div style="margin-top:5px">${x.note}</div>`;
+        tip.style.opacity = 1;
+        const g = $('gantt').getBoundingClientRect(), b = bar.getBoundingClientRect();
+        let left = b.left - g.left; if (left + tip.offsetWidth > g.width) left = g.width - tip.offsetWidth;
+        tip.style.left = Math.max(0, left) + 'px'; tip.style.top = (b.bottom - g.top + 8) + 'px';
+      };
+      const hide = () => { tip.style.opacity = 0; };
+      bar.addEventListener('pointerenter', show); bar.addEventListener('pointerleave', hide);
+      bar.addEventListener('focus', show); bar.addEventListener('blur', hide);
+    });
+  }
+  gantt();
+
+  /* ---------- KPIs ---------- */
+  // [label, priority, baseline, target, current, formatter, lowerIsBetter]
+  const K = [
+    ['Monthly donors', 'p1', 310, 450, 381, v => Math.round(v).toLocaleString('en-US')],
+    ['Annualized recurring giving', 'p1', 214000, 394000, 296000, v => '$' + Math.round(v / 1000) + 'K'],
+    ['Participants with tracked outcomes', 'p2', 40, 85, 52, v => Math.round(v) + '%'],
+    ['Admin hours per program manager / week', 'p3', 30, 22, 26, v => Math.round(v) + ' hrs', true],
+  ];
+  $('kpis').innerHTML = K.map(([label, p, base, target, cur, f, low]) => {
+    const prog = Math.max(0, Math.min(1, (cur - base) / (target - base)));
+    const pace = NOW / WEEKS;
+    const status = prog >= pace - 0.05 ? 'On track' : 'At risk';
+    return `<section class="card s3 kpi">
+      <p class="label">${label}</p>
+      <div class="value">${f(cur)} <small>now · goal ${f(target)}</small></div>
+      <div class="kpi-meter" role="img" aria-label="${Math.round(prog * 100)}% of the way from ${f(base)} to ${f(target)}">
+        <div class="fill" style="width:${prog * 100}%"></div><div class="pace" style="left:${pace * 100}%" title="Where we should be by Week ${NOW}"></div></div>
+      <div class="kpi-cap"><span>Start ${f(base)}</span><span>${Math.round(prog * 100)}% of the way</span><span>Goal ${f(target)}</span></div>
+      <div class="st">${badge(status)}<span style="font-size:12px;color:var(--muted);margin-left:6px">${status === 'On track' ? 'ahead of pace' : 'behind pace'}</span></div>
+    </section>`;
+  }).join('');
+})();
+</script>
+</body>
+</html>

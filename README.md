@@ -4,11 +4,12 @@ Interactive sample dashboards that show the kind of executive reporting [StrataF
 
 ## Demos
 
-| Dashboard | What it shows |
+| Demo | What it shows |
 |---|---|
 | [Revenue Performance Dashboard](revenue-dashboard/) | Revenue vs. target, win rate, sales cycle, pipeline coverage, product mix, deal health, and analyst insights that update with the filters |
 | [Sample Opportunity Discovery Audit](discovery-audit/) | Findings report for a fictional distributor: operational health scorecard, value-vs-effort opportunity matrix, filterable findings table and a phased 6-month roadmap |
 | [Automation ROI Calculator](automation-roi-calculator/) | Hours freed, annual savings, payback period and 3-year ROI from automating a repetitive process, using the visitor's own numbers |
+| [Sample 90-Day Strategic Roadmap](strategy-roadmap/) | Plan for a fictional nonprofit from strategy sessions: three priorities, week-by-week initiative timeline with owners and status, progress measures, stop-doing decisions and risks |
 
 ## Viewing a dashboard
 
@@ -18,7 +19,7 @@ To embed one on a Wix page: **Add → Embed Code → Embed HTML**, choose **Code
 
 ## Data
 
-All data is randomly generated sample data. The companies named (e.g. "Harbor Point Biosciences") are fictional. **No real client data belongs in this repository.**
+All data is sample data. The organizations named (Harbor Point Biosciences, Summit Ridge Supply Co., Harborlight Youth Alliance) are fictional. **No real client data belongs in this repository.**
 
 ## Contact
 
