@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automation ROI Calculator · StrataFuse Analytics</title>
+<style>
+  .sf {
+    color-scheme: light;
+    --brand-ink: #08161b; --brand-slate: #39494e; --brand-mist: #a6bfcb; --brand-paper: #f4f4f4;
+    --surface: #ffffff; --page: #f4f4f4;
+    --text-1: #08161b; --text-2: #4b5a5f; --muted: #7d8a8f;
+    --grid: #e4e8ea; --axis: #c5cfd3; --border: rgba(8,22,27,0.10);
+    --series-1: #2a78d6; --series-1-wash: rgba(42,120,214,0.10);
+    --series-2: #eb6834;
+    --good-text: #006300; --critical-text: #b42727;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    color: var(--text-1); background: var(--page); line-height: 1.4; min-height: 100vh; padding-bottom: 28px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+
+  .sf-head { background: var(--brand-ink); color: #fff; padding: 22px 28px 20px; }
+  .sf-head-in { max-width: 1240px; margin: 0 auto; }
+  .sf-eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-mist); margin: 0 0 6px; }
+  .sf-head h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .sf-head p.sub { margin: 4px 0 0; color: #c9d6dc; font-size: 14px; max-width: 720px; }
+
+  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: 5fr 7fr; align-items: start; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; min-width: 0; position: relative; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .desc { font-size: 13px; color: var(--text-2); margin: 2px 0 0; }
+  .results { display: grid; gap: 16px; }
+
+  /* Inputs */
+  .inputs { position: sticky; top: 16px; }
+  .group { border-top: 1px solid var(--grid); padding-top: 14px; margin-top: 14px; }
+  .group-title { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .preset { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .preset button { font: inherit; font-size: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); border-radius: 16px; padding: 5px 11px; cursor: pointer; }
+  .preset button:hover { background: var(--page); }
+  .preset button[aria-pressed="true"] { background: var(--brand-ink); border-color: var(--brand-ink); color: #fff; }
+  .preset button:focus-visible, .field input:focus-visible { outline: 2px solid var(--series-1); outline-offset: 2px; }
+  .field { margin-bottom: 14px; }
+  .field-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .field label { font-size: 14px; color: var(--text-1); }
+  .field .help { font-size: 12px; color: var(--muted); margin: 1px 0 6px; }
+  .num { display: inline-flex; align-items: center; border: 1px solid var(--axis); border-radius: 6px; padding: 0 8px; background: #fff; }
+  .num span { font-size: 13px; color: var(--muted); }
+  .num input { font: inherit; font-size: 14px; font-weight: 600; width: 74px; border: 0; padding: 5px 2px; text-align: right; background: transparent; color: var(--text-1); font-variant-numeric: tabular-nums; }
+  .num input:focus { outline: none; }
+  input[type=range] { width: 100%; accent-color: var(--series-1); margin: 4px 0 0; }
+
+  /* Tiles */
+  .tiles { display: grid; gap: 16px; grid-template-columns: repeat(3, 1fr); }
+  .tile .label { font-size: 13px; color: var(--text-2); margin: 0 0 6px; }
+  .tile .value { font-size: 28px; font-weight: 600; letter-spacing: -.01em; }
+  .tile .note { font-size: 13px; color: var(--text-2); margin-top: 4px; }
+  .hero .value { font-size: 56px; line-height: 1.05; }
+  .hero .value.neg { color: var(--critical-text); }
+  .hero-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 18px; align-items: flex-end; }
+  .hero-side { font-size: 13px; color: var(--text-2); text-align: right; }
+  .hero-side b { color: var(--text-1); font-variant-numeric: tabular-nums; }
+
+  /* Segmented bar */
+  .seg-bar { display: flex; gap: 2px; height: 28px; margin-top: 16px; }
+  .seg-bar div { border-radius: 4px; display: flex; align-items: center; padding: 0 8px; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; min-width: 0; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--text-2); margin-top: 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+  .legend b { color: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* Chart */
+  .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+  .tbl-toggle { font: inherit; font-size: 12px; color: var(--text-2); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+  .tbl-toggle:hover { background: var(--page); }
+  .chart { position: relative; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { font-family: inherit; }
+  .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .lbl { font-size: 12px; fill: var(--text-2); }
+  .val { font-size: 12px; fill: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tip { position: absolute; pointer-events: none; background: var(--brand-ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity .08s; z-index: 5; }
+  .tip .t { color: var(--brand-mist); font-size: 11px; margin-bottom: 3px; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--grid); }
+  .data-table th { font-weight: 600; color: var(--text-2); font-size: 12px; }
+  .data-table .num-c { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { max-height: 300px; overflow-y: auto; }
+  [hidden] { display: none !important; }
+
+  /* Insights */
+  .insights { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
+  .insights li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; }
+  .insights .n { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-paper); color: var(--brand-slate); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .insights b { font-weight: 600; }
+  .insight-card { border-top: 3px solid var(--brand-slate); }
+
+  details.method { font-size: 13px; color: var(--text-2); }
+  details.method summary { cursor: pointer; font-weight: 600; color: var(--text-1); font-size: 14px; }
+  details.method ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+
+  .cta { grid-column: 1 / -1; background: var(--brand-slate); color: #fff; border-radius: 10px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .cta p { margin: 0; font-size: 15px; } .cta p small { display: block; color: #c9d6dc; font-size: 13px; margin-top: 2px; }
+  .cta a { background: #fff; color: var(--brand-ink); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 6px; }
+  .cta a:hover { background: var(--brand-paper); }
+  .fine { grid-column: 1 / -1; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+
+  @media (max-width: 960px) {
+    .sf-main { grid-template-columns: 1fr; }
+    .inputs { position: static; }
+  }
+  @media (max-width: 560px) {
+    .sf-head, .sf-main { padding-left: 16px; padding-right: 16px; }
+    .tiles { grid-template-columns: 1fr; }
+    .hero .value { font-size: 44px; }
+    .hero-side { text-align: left; }
+  }
+  .mini { display: none; }
+  @media (max-width: 960px) {
+    .sf { padding-bottom: 76px; }
+    .mini { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: var(--brand-ink); color: #fff; padding: 10px 16px; gap: 12px; align-items: center; justify-content: space-between; box-shadow: 0 -4px 14px rgba(0,0,0,.15); transition: transform .2s; }
+    .mini.away { transform: translateY(110%); }
+    .mini .m-l { font-size: 12px; color: var(--brand-mist); }
+    .mini .m-v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .mini a { color: #fff; font-size: 13px; font-weight: 600; text-decoration: none; border: 1px solid rgba(255,255,255,.4); border-radius: 6px; padding: 7px 10px; white-space: nowrap; }
+  }
+</style>
+</head>
+<body>
+<div class="sf">
+  <header class="sf-head">
+    <div class="sf-head-in">
+      <p class="sf-eyebrow">StrataFuse Analytics · Operations &amp; Workflow Implementation</p>
+      <h1>Automation ROI Calculator</h1>
+      <p class="sub">Estimate what automating a repetitive process could save your organization. Pick an example or enter your own numbers.</p>
+    </div>
+  </header>
+
+  <main class="sf-main">
+    <section class="card inputs" aria-labelledby="in-title">
+      <h2 id="in-title">Your process</h2>
+      <p class="desc">Start from an example, then adjust anything.</p>
+      <div class="preset" id="presets" role="group" aria-label="Example processes"></div>
+
+      <div class="group">
+        <p class="group-title">Time spent today</p>
+        <div id="f-time"></div>
+      </div>
+      <div class="group">
+        <p class="group-title">Errors and rework</p>
+        <div id="f-errors"></div>
+      </div>
+      <div class="group">
+        <p class="group-title">Automation investment</p>
+        <div id="f-cost"></div>
+      </div>
+    </section>
+
+    <div class="mini" id="mini" aria-hidden="true">
+      <div><div class="m-l">Net savings per year · payback</div><div class="m-v" id="m-v">–</div></div>
+      <a href="#results">See results ↓</a>
+    </div>
+
+    <div class="results" id="results">
+      <section class="card hero" aria-live="polite">
+        <div class="hero-row">
+          <div>
+            <p class="label tile" style="margin:0 0 6px;font-size:13px;color:var(--text-2)">Estimated net savings per year</p>
+            <div class="value" id="r-net">–</div>
+          </div>
+          <div class="hero-side" id="r-side"></div>
+        </div>
+        <div class="seg-bar" id="r-seg" role="img"></div>
+        <div class="legend" id="r-legend"></div>
+      </section>
+
+      <section class="tiles" aria-label="Key results">
+        <div class="card tile"><p class="label">Hours freed per year</p><div class="value" id="r-hours">–</div><div class="note" id="r-fte"></div></div>
+        <div class="card tile"><p class="label">Payback period</p><div class="value" id="r-payback">–</div><div class="note" id="r-payback-n"></div></div>
+        <div class="card tile"><p class="label">3-year ROI</p><div class="value" id="r-roi">–</div><div class="note" id="r-roi-n"></div></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><div><h2>Cumulative value over 3 years</h2><p class="desc">Savings minus the one-time setup and ongoing tool costs</p></div>
+          <button class="tbl-toggle" id="tbl-btn">View as table</button></div>
+        <div class="chart" id="chart"></div>
+        <div class="table-wrap" id="chart-table" hidden></div>
+      </section>
+
+      <section class="card insight-card">
+        <h2>What this means</h2>
+        <ol class="insights" id="insights"></ol>
+      </section>
+
+      <section class="card">
+        <details class="method">
+          <summary>How this is calculated</summary>
+          <ul>
+            <li><b>Hours freed</b> = people × hours per week × 48 working weeks × share of the work automated.</li>
+            <li><b>Labor savings</b> = hours freed × loaded hourly cost (salary plus benefits and overhead).</li>
+            <li><b>Error savings</b> = errors per month × 12 × cost to fix each one × share of errors prevented.</li>
+            <li><b>Net savings per year</b> = labor savings + error savings − annual tool costs.</li>
+            <li><b>Payback</b> = one-time setup cost ÷ monthly net savings.</li>
+            <li><b>3-year ROI</b> = (3 years of savings − 3 years of costs) ÷ 3 years of costs.</li>
+            <li>Freed hours are shown as capacity your team gets back for higher-value work. They don't assume anyone loses their job.</li>
+          </ul>
+        </details>
+      </section>
+    </div>
+
+    <div class="cta">
+      <p>Want numbers based on your actual processes?<small>An Operations &amp; Workflow assessment maps your real workflows and identifies which automations pay off fastest.</small></p>
+      <a href="https://www.stratafuseanalytics.com/contact" target="_top">Book your initial consultation</a>
+    </div>
+    <p class="fine">Results are estimates for illustration only, based on the numbers entered. Actual savings depend on your processes, tools and implementation.</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const css = n => getComputedStyle(document.querySelector('.sf')).getPropertyValue(n).trim();
+  const money = (v, compact = true) => {
+    const s = v < 0 ? '−' : '', a = Math.abs(v);
+    if (compact && a >= 1e6) return s + '$' + (a / 1e6).toFixed(2) + 'M';
+    if (compact && a >= 1e4) return s + '$' + Math.round(a / 1e3) + 'K';
+    return s + '$' + Math.round(a).toLocaleString('en-US');
+  };
+  const fmt = v => Math.round(v).toLocaleString('en-US');
+
+  /* ---------- Fields ---------- */
+  const FIELDS = [
+    { id: 'people', group: 'f-time', label: 'People doing this work', help: 'Everyone who spends time on this process', min: 1, max: 100, step: 1 },
+    { id: 'hours', group: 'f-time', label: 'Hours per person, per week', help: 'Time each person spends on it', min: 0.5, max: 40, step: 0.5 },
+    { id: 'rate', group: 'f-time', label: 'Loaded hourly cost', help: 'Pay plus benefits and overhead (often 1.3× pay)', min: 15, max: 250, step: 1, prefix: '$' },
+    { id: 'auto', group: 'f-time', label: 'Share of the work automated', help: 'Realistic range: 50–80%', min: 10, max: 95, step: 5, suffix: '%' },
+    { id: 'errors', group: 'f-errors', label: 'Errors per month', help: 'Typos, missed steps, duplicate entries', min: 0, max: 500, step: 1 },
+    { id: 'errCost', group: 'f-errors', label: 'Cost to fix each error', help: 'Staff time, refunds, delays', min: 0, max: 2000, step: 5, prefix: '$' },
+    { id: 'errCut', group: 'f-errors', label: 'Share of errors prevented', help: 'Automation removes most manual-entry errors', min: 0, max: 100, step: 5, suffix: '%' },
+    { id: 'setup', group: 'f-cost', label: 'One-time setup cost', help: 'Design, build, testing and training', min: 0, max: 150000, step: 500, prefix: '$' },
+    { id: 'monthly', group: 'f-cost', label: 'Ongoing tool cost per month', help: 'Software subscriptions and maintenance', min: 0, max: 5000, step: 25, prefix: '$' },
+  ];
+  const PRESETS = {
+    'Invoice processing':     { people: 3, hours: 10, rate: 38, auto: 75, errors: 25, errCost: 60,  errCut: 80, setup: 12000, monthly: 300 },
+    'CRM data entry':         { people: 8, hours: 4,  rate: 55, auto: 70, errors: 40, errCost: 45,  errCut: 75, setup: 18000, monthly: 400 },
+    'Weekly reporting':       { people: 2, hours: 8,  rate: 60, auto: 85, errors: 6,  errCost: 250, errCut: 90, setup: 20000, monthly: 150 },
+    'Client onboarding':      { people: 4, hours: 6,  rate: 45, auto: 60, errors: 15, errCost: 120, errCut: 70, setup: 18000, monthly: 350 },
+  };
+  const NOUN = { 'Invoice processing': 'invoice processing', 'CRM data entry': 'CRM data entry', 'Weekly reporting': 'weekly reporting', 'Client onboarding': 'client onboarding', 'Custom': 'this process' };
+  let preset = 'Invoice processing';
+  const state = { ...PRESETS[preset] };
+
+  FIELDS.forEach(f => {
+    const wrap = document.createElement('div'); wrap.className = 'field';
+    wrap.innerHTML = `<div class="field-top"><label for="n-${f.id}">${f.label}</label>
+      <span class="num">${f.prefix ? `<span>${f.prefix}</span>` : ''}<input id="n-${f.id}" type="number" inputmode="decimal" min="${f.min}" max="${f.max}" step="${f.step}">${f.suffix ? `<span>${f.suffix}</span>` : ''}</span></div>
+      <p class="help">${f.help}</p>
+      <input type="range" id="s-${f.id}" min="${f.min}" max="${f.max}" step="${f.step}" aria-label="${f.label}">`;
+    $(f.group).appendChild(wrap);
+    const num = wrap.querySelector('input[type=number]'), rng = wrap.querySelector('input[type=range]');
+    const set = (v, from) => {
+      v = parseFloat(v); if (isNaN(v)) return;
+      v = Math.max(f.min, Math.min(f.max, v));
+      state[f.id] = v; if (from !== num) num.value = v; if (from !== rng) rng.value = v;
+      setPreset('Custom', true); update();
+    };
+    num.addEventListener('input', () => set(num.value, num));
+    num.addEventListener('blur', () => { num.value = state[f.id]; });
+    rng.addEventListener('input', () => set(rng.value, rng));
+    f.sync = () => { num.value = state[f.id]; rng.value = state[f.id]; };
+  });
+
+  const presetBox = $('presets');
+  [...Object.keys(PRESETS), 'Custom'].forEach(name => {
+    const b = document.createElement('button'); b.textContent = name; b.dataset.p = name;
+    b.addEventListener('click', () => { if (name !== 'Custom') { Object.assign(state, PRESETS[name]); FIELDS.forEach(f => f.sync()); } setPreset(name); update(); });
+    presetBox.appendChild(b);
+  });
+  function setPreset(name, fromEdit) {
+    if (fromEdit && preset === 'Custom') return;
+    preset = name;
+    presetBox.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.p === name ? 'true' : 'false'));
+  }
+
+  /* ---------- Model ---------- */
+  function calc(s) {
+    const hoursFreed = s.people * s.hours * 48 * s.auto / 100;
+    const labor = hoursFreed * s.rate;
+    const errorSave = s.errors * 12 * s.errCost * s.errCut / 100;
+    const gross = labor + errorSave;
+    const toolYr = s.monthly * 12;
+    const net = gross - toolYr;
+    const monthlyNet = net / 12;
+    const payback = s.setup === 0 ? 0 : monthlyNet > 0 ? s.setup / monthlyNet : Infinity;
+    const cost3 = s.setup + toolYr * 3;
+    const roi3 = cost3 > 0 ? (gross * 3 - cost3) / cost3 : Infinity;
+    const cum = Array.from({ length: 37 }, (_, m) => -s.setup + m * monthlyNet);
+    return { hoursFreed, labor, errorSave, gross, toolYr, net, monthlyNet, payback, roi3, cum, fte: hoursFreed / 1920 };
+  }
+
+  /* ---------- Chart ---------- */
+  function chart(r) {
+    const box = $('chart'); box.querySelectorAll('svg,.tip').forEach(n => n.remove());
+    const W = box.clientWidth, H = 240, m = { t: 14, r: 78, b: 26, l: 58 };
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': 'Line chart of cumulative net value by month over three years' }, box);
+    const vals = r.cum, lo = Math.min(0, ...vals), hi = Math.max(0, ...vals);
+    const span = (hi - lo) || 1, raw = span / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(k => k * mag).find(s => s >= raw);
+    const yMin = Math.floor(lo / step) * step, yMax = Math.ceil(hi / step) * step;
+    const x = i => m.l + i * iw / 36, y = v => m.t + ih - (v - yMin) / (yMax - yMin) * ih;
+    for (let v = yMin; v <= yMax + 1e-6; v += step) {
+      el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: Math.abs(v) < 1e-6 ? css('--axis') : css('--grid'), 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = Math.abs(v) < 1e-6 ? '$0' : money(v);
+    }
+    (iw < 420 ? [0, 12, 24, 36] : [0, 6, 12, 18, 24, 30, 36]).forEach(i => el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = i === 0 ? 'Start' : (i % 12 === 0 ? `Yr ${i / 12}` : `Mo ${i}`));
+    const path = vals.map((v, i) => `${i ? 'L' : 'M'}${x(i)},${y(v)}`).join('');
+    el('path', { d: path + `L${x(36)},${y(0)}L${x(0)},${y(0)}Z`, fill: css('--series-1-wash') }, svg);
+    el('path', { d: path, fill: 'none', stroke: css('--series-1'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    // payback marker
+    if (isFinite(r.payback) && r.payback > 0 && r.payback <= 36) {
+      const px = x(r.payback), py = y(0);
+      el('line', { x1: px, x2: px, y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1 }, svg);
+      el('circle', { cx: px, cy: py, r: 5, fill: css('--series-1'), stroke: '#fff', 'stroke-width': 2 }, svg);
+      const t = el('text', { x: px + (px > m.l + iw * 0.75 ? -8 : 8), y: m.t + 12, 'text-anchor': px > m.l + iw * 0.75 ? 'end' : 'start', class: 'lbl' }, svg);
+      t.textContent = `Pays back in month ${Math.ceil(r.payback)}`;
+    }
+    el('circle', { cx: x(36), cy: y(vals[36]), r: 4, fill: css('--series-1'), stroke: '#fff', 'stroke-width': 2 }, svg);
+    el('text', { x: x(36) + 10, y: y(vals[36]) + 4, class: 'val' }, svg).textContent = money(vals[36]);
+    // hover
+    const tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip);
+    const cross = el('line', { y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1, opacity: 0 }, svg);
+    const dot = el('circle', { r: 5, fill: css('--series-1'), stroke: '#fff', 'stroke-width': 2, opacity: 0 }, svg);
+    const hit = el('rect', { x: m.l - 6, y: m.t, width: iw + 12, height: ih, fill: 'transparent' }, svg);
+    hit.addEventListener('pointermove', e => {
+      const i = Math.max(0, Math.min(36, Math.round((e.clientX - svg.getBoundingClientRect().left - m.l) / (iw / 36))));
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(vals[i])); dot.setAttribute('opacity', 1);
+      tip.innerHTML = `<div class="t">${i === 0 ? 'At start (after setup)' : 'After month ' + i}</div>${money(vals[i], false)} cumulative`;
+      tip.style.opacity = 1;
+      let left = x(i) + 12; if (left + tip.offsetWidth > W) left = x(i) - tip.offsetWidth - 12;
+      tip.style.left = left + 'px'; tip.style.top = Math.max(0, y(vals[i]) - 20) + 'px';
+    });
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); tip.style.opacity = 0; });
+    $('chart-table').innerHTML = `<table class="data-table"><thead><tr><th>Month</th><th class="num-c">Cumulative net value</th></tr></thead><tbody>${vals.map((v, i) => `<tr><td>${i === 0 ? 'Start' : i}</td><td class="num-c">${money(v, false)}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ---------- Render ---------- */
+  function update() {
+    const r = calc(state);
+    const netEl = $('r-net');
+    netEl.textContent = money(r.net); netEl.classList.toggle('neg', r.net < 0);
+    $('r-side').innerHTML = `Gross savings <b>${money(r.gross)}</b><br>Tool costs <b>−${money(r.toolYr).replace('−', '')}</b>/yr`;
+
+    // segmented bar: labor vs errors
+    const seg = $('r-seg'), parts = [['Labor time', r.labor, css('--series-1')], ['Error reduction', r.errorSave, css('--series-2')]].filter(p => p[1] > 0);
+    seg.innerHTML = ''; seg.setAttribute('aria-label', parts.map(p => `${p[0]} ${money(p[1])}`).join(', '));
+    parts.forEach(([name, v, c]) => {
+      const share = v / r.gross, d = document.createElement('div');
+      d.style.flex = `${share} 1 0`; d.style.background = c; d.title = `${name}: ${money(v)} (${Math.round(share * 100)}%)`;
+      seg.appendChild(d);
+      requestAnimationFrame(() => { if (d.clientWidth > 52) d.textContent = Math.round(share * 100) + '%'; });
+    });
+    $('r-legend').innerHTML = parts.map(([n, v, c]) => `<span><i style="background:${c}"></i>${n} <b>${money(v)}</b></span>`).join('');
+
+    $('r-hours').textContent = fmt(r.hoursFreed);
+    $('r-fte').textContent = `≈ ${r.fte.toFixed(1)} full-time ${r.fte >= 0.95 && r.fte < 1.05 ? 'person' : 'people'} of capacity`;
+    $('r-payback').textContent = !isFinite(r.payback) ? 'Not reached' : r.payback === 0 ? 'Immediate' : r.payback < 1 ? '< 1 month' : `${r.payback.toFixed(1)} months`;
+    $('r-payback-n').textContent = isFinite(r.payback) ? 'to recover the setup cost' : 'tool costs exceed savings';
+    $('r-roi').textContent = isFinite(r.roi3) ? (r.roi3 < 0 ? '−' : '') + Math.abs(Math.round(r.roi3 * 100)).toLocaleString('en-US') + '%' : '—';
+    $('r-roi-n').textContent = isFinite(r.roi3) ? `${money(r.gross * 3)} saved vs. ${money(state.setup + r.toolYr * 3)} spent` : 'no costs entered';
+
+    chart(r);
+    $('m-v').textContent = `${money(r.net)} · ${$('r-payback').textContent}`;
+
+    const noun = NOUN[preset];
+    const ins = [];
+    ins.push(`Automating ${noun} gives your team back <b>${fmt(r.hoursFreed)} hours a year</b>, about ${r.fte.toFixed(1)} full-time ${r.fte >= 0.95 && r.fte < 1.05 ? 'person' : 'people'} of capacity for higher-value work.`);
+    if (!isFinite(r.payback)) ins.push(`At these numbers, ongoing tool costs are higher than the savings. Look for a cheaper tool or a higher-volume process to automate first.`);
+    else if (r.payback <= 6) ins.push(`The setup cost pays for itself in about <b>${Math.max(1, Math.ceil(r.payback))} month${Math.ceil(r.payback) > 1 ? 's' : ''}</b>. That's a strong candidate to automate first.`);
+    else if (r.payback <= 18) ins.push(`Payback in about <b>${Math.ceil(r.payback)} months</b> is solid. A phased rollout could bring it in sooner.`);
+    else ins.push(`Payback takes about <b>${Math.ceil(r.payback)} months</b>. Starting with the highest-volume step of the process would shorten it.`);
+    if (r.errorSave > 0) ins.push(`Fewer errors are worth <b>${money(r.errorSave)} a year</b> (${Math.round(r.errorSave / r.gross * 100)}% of the savings), on top of a smoother experience for clients and staff.`);
+    ins.push(`Over three years, the net value is <b>${money(r.cum[36])}</b> after all setup and tool costs.`);
+    $('insights').innerHTML = ins.map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('');
+  }
+
+  $('tbl-btn').addEventListener('click', e => {
+    const t = $('chart-table'), c = $('chart'), show = t.hidden;
+    t.hidden = !show; c.hidden = show; e.target.textContent = show ? 'View as chart' : 'View as table';
+    if (!show) update();
+  });
+  // hide the mobile summary bar once the full results are on screen
+  new IntersectionObserver(es => $('mini').classList.toggle('away', es[0].isIntersecting), { threshold: 0.05 }).observe($('results'));
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(update, 120); });
+
+  FIELDS.forEach(f => f.sync()); setPreset(preset); update();
+})();
+</script>
+</body>
+</html>
