@@ -1,0 +1,23 @@
+# StrataFuse Analytics: Demo Dashboards
+
+Interactive sample dashboards that show the kind of executive reporting [StrataFuse Analytics](https://www.stratafuseanalytics.com) builds for clients.
+
+## Dashboards
+
+| Dashboard | What it shows |
+|---|---|
+| [Revenue Performance Dashboard](revenue-dashboard/) | Revenue vs. target, win rate, sales cycle, pipeline coverage, product mix, deal health, and analyst insights that update with the filters |
+
+## Viewing a dashboard
+
+Each dashboard is a single self-contained HTML file with no dependencies. Open `revenue-dashboard/index.html` in any browser, or view the hosted version on GitHub Pages.
+
+To embed one on a Wix page: **Add → Embed Code → Embed HTML**, choose **Code**, and paste in the file's contents (or choose **Website address** and use the GitHub Pages URL).
+
+## Data
+
+All data is randomly generated sample data. The companies named (e.g. "Harbor Point Biosciences") are fictional. **No real client data belongs in this repository.**
+
+## Contact
+
+Want a dashboard like this built on your own data? [Book an initial consultation](https://www.stratafuseanalytics.com/contact).

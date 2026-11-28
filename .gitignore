@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Editors / tools
+.vscode/
+.idea/
+.claude/
+
+# Secrets — never commit these
+.env
+.env.*
+*.pem
+*.key
+
+# Data files — demos use generated sample data only; keep real data out
+data/
+*.csv
+*.xlsx
+*.xls
+*.parquet
+*.sqlite
+*.db

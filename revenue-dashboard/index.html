@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revenue Performance Dashboard · StrataFuse Analytics demo</title>
+<style>
+  .sf {
+    color-scheme: light;
+    /* StrataFuse brand (from stratafuseanalytics.com) */
+    --brand-ink: #08161b;
+    --brand-slate: #39494e;
+    --brand-mist: #a6bfcb;
+    --brand-paper: #f4f4f4;
+    /* chart roles */
+    --surface: #ffffff;
+    --page: #f4f4f4;
+    --text-1: #08161b;
+    --text-2: #4b5a5f;
+    --muted: #7d8a8f;
+    --grid: #e4e8ea;
+    --axis: #c5cfd3;
+    --border: rgba(8,22,27,0.10);
+    --series-1: #2a78d6;
+    --series-1-wash: rgba(42,120,214,0.10);
+    --reference: #8e9a9f;
+    --good: #0ca30c; --good-text: #006300;
+    --warning: #fab219;
+    --critical: #d03b3b; --critical-text: #b42727;
+    font-family: "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif;
+    color: var(--text-1);
+    background: var(--page);
+    line-height: 1.4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .sf { padding: 0 0 28px; min-height: 100vh; }
+
+  /* Header */
+  .sf-head { background: var(--brand-ink); color: #fff; padding: 22px 28px 20px; }
+  .sf-head-row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-end; justify-content: space-between; max-width: 1240px; margin: 0 auto; }
+  .sf-eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--brand-mist); margin: 0 0 6px; }
+  .sf-head h1 { font-size: 24px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+  .sf-head p.sub { margin: 4px 0 0; color: #c9d6dc; font-size: 14px; }
+  .sf-badge { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: var(--brand-slate); color: #e6eef1; padding: 3px 8px; border-radius: 4px; margin-left: 8px; vertical-align: 3px; }
+
+  /* Filters */
+  .sf-filters { display: flex; gap: 18px; flex-wrap: wrap; }
+  .sf-filter { display: flex; flex-direction: column; gap: 6px; }
+  .sf-filter > span { font-size: 12px; color: var(--brand-mist); }
+  .seg { display: inline-flex; background: rgba(255,255,255,.08); border-radius: 8px; padding: 3px; gap: 2px; }
+  .seg button { font: inherit; font-size: 13px; color: #d9e4e8; background: transparent; border: 0; border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  .seg button:hover { background: rgba(255,255,255,.08); }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--brand-ink); font-weight: 600; }
+  .seg button:focus-visible { outline: 2px solid var(--brand-mist); outline-offset: 1px; }
+
+  /* Grid */
+  .sf-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 18px 20px; position: relative; min-width: 0; }
+  .span-12 { grid-column: span 12; } .span-8 { grid-column: span 8; } .span-6 { grid-column: span 6; } .span-4 { grid-column: span 4; } .span-3 { grid-column: span 3; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .desc { font-size: 13px; color: var(--text-2); margin: 2px 0 0; }
+  .card-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 12px; }
+  .tbl-toggle { font: inherit; font-size: 12px; color: var(--text-2); background: none; border: 1px solid var(--border); border-radius: 6px; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+  .tbl-toggle:hover { background: var(--page); }
+
+  /* KPI tiles */
+  .kpis { grid-column: span 12; display: grid; gap: 16px; grid-template-columns: 1.6fr 1fr 1fr 1fr; }
+  .tile .label { font-size: 13px; color: var(--text-2); margin: 0 0 6px; }
+  .tile .value { font-size: 30px; font-weight: 600; letter-spacing: -.01em; }
+  .tile.hero .value { font-size: 52px; line-height: 1.05; }
+  .tile .delta { font-size: 13px; margin-top: 4px; color: var(--text-2); }
+  .tile .delta b { font-weight: 600; }
+  .up-good { color: var(--good-text); } .down-bad { color: var(--critical-text); }
+  .tile .spark { margin-top: 10px; display: block; }
+  .meter { margin-top: 12px; }
+  .meter-track { height: 8px; border-radius: 4px; background: #d6e5f7; overflow: hidden; }
+  .meter-fill { height: 100%; border-radius: 4px; background: var(--series-1); }
+  .meter-cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 5px; }
+
+  /* Charts */
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; overflow: visible; }
+  .chart text { font-family: inherit; }
+  .tick { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+  .lbl { font-size: 12px; fill: var(--text-2); }
+  .val { font-size: 12px; fill: var(--text-1); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; gap: 16px; font-size: 12px; color: var(--text-2); margin: 0 0 8px; flex-wrap: wrap; }
+  .legend i { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+  .tip { position: absolute; pointer-events: none; background: var(--brand-ink); color: #fff; font-size: 12px; padding: 8px 10px; border-radius: 6px; white-space: nowrap; opacity: 0; transition: opacity .08s; z-index: 5; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .tip .t { color: var(--brand-mist); font-size: 11px; margin-bottom: 3px; }
+  .tip .r { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+  .tip .r i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th, .data-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--grid); }
+  .data-table th { font-weight: 600; color: var(--text-2); font-size: 12px; }
+  .data-table td.num, .data-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  [hidden] { display: none !important; }
+
+  /* Insights */
+  .insights { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 14px; }
+  .insights li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; font-size: 14px; color: var(--text-1); }
+  .insights .n { width: 26px; height: 26px; border-radius: 50%; background: var(--brand-paper); color: var(--brand-slate); font-size: 12px; font-weight: 700; display: grid; place-items: center; }
+  .insights b { font-weight: 600; }
+  .insight-card { background: var(--surface); border-top: 3px solid var(--brand-slate); }
+
+  /* Status */
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+  .status svg { flex: none; }
+  .stage-pill { font-size: 12px; color: var(--text-2); background: var(--page); padding: 2px 8px; border-radius: 10px; }
+
+  /* CTA */
+  .cta { grid-column: span 12; background: var(--brand-slate); color: #fff; border-radius: 10px; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; }
+  .cta p { margin: 0; font-size: 15px; } .cta p small { display: block; color: #c9d6dc; font-size: 13px; margin-top: 2px; }
+  .cta a { background: #fff; color: var(--brand-ink); text-decoration: none; font-weight: 600; font-size: 14px; padding: 10px 18px; border-radius: 6px; }
+  .cta a:hover { background: var(--brand-paper); }
+  .fine { grid-column: span 12; font-size: 12px; color: var(--muted); text-align: center; margin: 0; }
+
+  @media (max-width: 960px) {
+    .kpis { grid-template-columns: 1fr 1fr; }
+    .span-8, .span-4, .span-6 { grid-column: span 12; }
+  }
+  @media (max-width: 560px) {
+    .sf-head, .sf-main { padding-left: 16px; padding-right: 16px; }
+    .kpis { grid-template-columns: 1fr; }
+    .tile.hero .value { font-size: 44px; }
+    .deals-table .hide-sm { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="sf">
+  <header class="sf-head">
+    <div class="sf-head-row">
+      <div>
+        <p class="sf-eyebrow">StrataFuse Analytics · Performance Intelligence Reporting</p>
+        <h1>Revenue Performance Dashboard <span class="sf-badge">Sample data</span></h1>
+        <p class="sub">Harbor Point Biosciences (fictional client) · Data through October 2026</p>
+      </div>
+      <div class="sf-filters" role="group" aria-label="Dashboard filters">
+        <div class="sf-filter"><span id="lbl-period">Period</span>
+          <div class="seg" id="f-period" aria-labelledby="lbl-period">
+            <button data-v="3">Last quarter</button><button data-v="6">Last 6 months</button><button data-v="12" aria-pressed="true">Last 12 months</button>
+          </div>
+        </div>
+        <div class="sf-filter"><span id="lbl-region">Region</span>
+          <div class="seg" id="f-region" aria-labelledby="lbl-region">
+            <button data-v="All" aria-pressed="true">All</button><button data-v="East">East</button><button data-v="Central">Central</button><button data-v="West">West</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="sf-main">
+    <section class="kpis" aria-label="Key metrics">
+      <div class="card tile hero">
+        <p class="label">Revenue</p>
+        <div class="value" id="k-rev">–</div>
+        <div class="delta" id="k-rev-d"></div>
+        <div class="meter" aria-hidden="true"><div class="meter-track"><div class="meter-fill" id="k-att-bar"></div></div>
+          <div class="meter-cap"><span id="k-att">–</span><span id="k-tgt">–</span></div></div>
+      </div>
+      <div class="card tile"><p class="label">Win rate</p><div class="value" id="k-win">–</div><div class="delta" id="k-win-d"></div><svg class="spark" id="s-win" height="28"></svg></div>
+      <div class="card tile"><p class="label">Avg. sales cycle</p><div class="value" id="k-cyc">–</div><div class="delta" id="k-cyc-d"></div><svg class="spark" id="s-cyc" height="28"></svg></div>
+      <div class="card tile"><p class="label">Pipeline coverage</p><div class="value" id="k-cov">–</div><div class="delta" id="k-cov-d"></div><svg class="spark" id="s-cov" height="28"></svg></div>
+    </section>
+
+    <section class="card span-8">
+      <div class="card-head"><div><h2>Monthly revenue vs. target</h2><p class="desc" id="trend-desc"></p></div>
+        <button class="tbl-toggle" data-for="trend">View as table</button></div>
+      <div class="legend"><span><i style="background:var(--series-1)"></i>Actual revenue</span><span><i style="background:var(--reference)"></i>Target</span></div>
+      <div class="chart" id="trend"></div>
+      <div id="trend-table" hidden></div>
+    </section>
+
+    <section class="card span-4 insight-card">
+      <div class="card-head"><div><h2>What the data is telling us</h2><p class="desc">Analyst insights, updated with your filters</p></div></div>
+      <ol class="insights" id="insights"></ol>
+    </section>
+
+    <section class="card span-6">
+      <div class="card-head"><div><h2>Open pipeline by stage</h2><p class="desc">Current snapshot · total <span id="pipe-total"></span></p></div>
+        <button class="tbl-toggle" data-for="pipe">View as table</button></div>
+      <div class="chart" id="pipe"></div>
+      <div id="pipe-table" hidden></div>
+    </section>
+
+    <section class="card span-6">
+      <div class="card-head"><div><h2>Revenue by product line</h2><p class="desc">Selected period · change vs. prior period</p></div>
+        <button class="tbl-toggle" data-for="prod">View as table</button></div>
+      <div class="chart" id="prod"></div>
+      <div id="prod-table" hidden></div>
+    </section>
+
+    <section class="card span-12">
+      <div class="card-head"><div><h2>Largest open opportunities</h2><p class="desc">Deals to focus on this quarter, with deal health</p></div></div>
+      <div style="overflow-x:auto"><table class="data-table deals-table" id="deals"></table></div>
+    </section>
+
+    <div class="cta">
+      <p>Want a dashboard like this built on your own data?<small>StrataFuse turns your CRM, finance and operations data into executive reporting you can act on.</small></p>
+      <a href="https://www.stratafuseanalytics.com/contact" target="_top">Book your initial consultation</a>
+    </div>
+    <p class="fine">All figures are randomly generated sample data for demonstration purposes. Harbor Point Biosciences is a fictional company.</p>
+  </main>
+</div>
+
+<script>
+(() => {
+  /* ---------- Sample data (deterministic) ---------- */
+  function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const R = rng(20261127);
+  const N = 24; // Nov 2024 .. Oct 2026
+  const months = Array.from({ length: N }, (_, i) => new Date(2024, 10 + i, 1));
+  const mLabel = d => d.toLocaleString('en-US', { month: 'short' });
+  const mLong = d => d.toLocaleString('en-US', { month: 'short', year: 'numeric' });
+  const REGIONS = ['East', 'Central', 'West'];
+  const PRODUCTS = ['Lab Analytics Suite', 'Clinical Data Cloud', 'Compliance Tools', 'Implementation Services'];
+  const STAGES = ['Prospecting', 'Discovery', 'Proposal', 'Negotiation', 'Commit'];
+  const base = { East: 430000, Central: 300000, West: 385000 };
+  const growth = { East: 0.012, Central: 0.019, West: 0.009 };
+  const data = {};
+  REGIONS.forEach((r, ri) => {
+    const rows = [];
+    for (let i = 0; i < N; i++) {
+      const season = 1 + 0.07 * Math.sin(2 * Math.PI * (i + 2) / 12) + (i % 3 === 1 ? 0.05 : 0); // quarter-end push
+      const target = 0.955 * base[r] * Math.pow(1 + growth[r] + 0.0015, i) * (1 + 0.07 * Math.sin(2 * Math.PI * (i + 2) / 12) + (i % 3 === 1 ? 0.05 : 0));
+      const rev = base[r] * Math.pow(1 + growth[r], i) * season * (1 + (R() - 0.5) * 0.12) * (r === 'West' && i > 18 ? 0.93 : 1);
+      const wr = 0.25 + i * 0.0035 + (R() - 0.5) * 0.04 - (r === 'West' && i > 18 ? 0.03 : 0);
+      const won = Math.max(3, Math.round(rev / 41000));
+      const lost = Math.round(won * (1 / wr - 1));
+      const cycle = 74 - i * 0.55 + (R() - 0.5) * 8 + (r === 'Central' ? -4 : 0);
+      const cloudShift = i * 0.0045 + (r === 'Central' ? 0.03 : 0);
+      const shares = [0.38 - cloudShift * 0.6, 0.27 + cloudShift, 0.20 - cloudShift * 0.4, 0.15];
+      const prod = shares.map(s => rev * s * (1 + (R() - 0.5) * 0.08));
+      const pipe = 2.6 + i * 0.03 + (R() - 0.5) * 0.4 - (r === 'West' && i > 18 ? 0.5 : 0); // coverage multiple
+      rows.push({ rev, target, won, lost, cycle, prod, pipe });
+    }
+    data[r] = rows;
+  });
+  const stageMix = { East: [0.30, 0.25, 0.20, 0.15, 0.10], Central: [0.34, 0.24, 0.19, 0.13, 0.10], West: [0.38, 0.27, 0.17, 0.11, 0.07] };
+  const DEALS = [
+    ['Cascadia Genomics', 'West', 'Negotiation', 412000, '2026-12-12', 'On track'],
+    ['Bluewater Clinical Labs', 'East', 'Commit', 368000, '2026-11-21', 'On track'],
+    ['Pinecrest Health System', 'Central', 'Proposal', 355000, '2027-01-30', 'At risk'],
+    ['Meridian BioPharma', 'East', 'Negotiation', 298000, '2026-12-19', 'On track'],
+    ['Ridgeline Diagnostics', 'West', 'Proposal', 276000, '2027-01-15', 'Stalled'],
+    ['Lakeshore Research Inst.', 'Central', 'Commit', 241000, '2026-11-28', 'On track'],
+    ['Summit Cell Therapies', 'East', 'Discovery', 230000, '2027-02-27', 'At risk'],
+    ['Prairie Medical Group', 'Central', 'Negotiation', 214000, '2026-12-05', 'On track'],
+    ['Coastal Precision Labs', 'West', 'Commit', 188000, '2026-12-01', 'At risk'],
+    ['Granite State Biotech', 'East', 'Proposal', 176000, '2027-01-09', 'On track'],
+    ['Heartland Pathology', 'Central', 'Discovery', 162000, '2027-03-06', 'Stalled'],
+    ['Redwood Bioanalytics', 'West', 'Negotiation', 158000, '2026-12-16', 'On track'],
+  ];
+
+  /* ---------- Helpers ---------- */
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const money = (v, d) => { const a = Math.abs(v); if (a >= 1e6) return '$' + (v / 1e6).toFixed(d ?? 2) + 'M'; if (a >= 1e3) return '$' + Math.round(v / 1e3) + 'K'; return '$' + Math.round(v); };
+  const pct = (v, d = 1) => (v * 100).toFixed(d) + '%';
+  const sum = a => a.reduce((s, x) => s + x, 0);
+  const css = n => getComputedStyle(document.querySelector('.sf')).getPropertyValue(n).trim();
+  const state = { period: 12, region: 'All' };
+
+  function series(region) {
+    const regs = region === 'All' ? REGIONS : [region];
+    return months.map((m, i) => {
+      const rs = regs.map(r => data[r][i]);
+      const rev = sum(rs.map(x => x.rev)), target = sum(rs.map(x => x.target));
+      return {
+        m, rev, target,
+        won: sum(rs.map(x => x.won)), lost: sum(rs.map(x => x.lost)),
+        cycle: sum(rs.map(x => x.cycle * x.won)) / sum(rs.map(x => x.won)),
+        prod: PRODUCTS.map((_, p) => sum(rs.map(x => x.prod[p]))),
+        pipe: sum(rs.map(x => x.pipe * x.target)) / target,
+      };
+    });
+  }
+  function agg(rows) {
+    const won = sum(rows.map(r => r.won)), lost = sum(rows.map(r => r.lost));
+    return {
+      rev: sum(rows.map(r => r.rev)), target: sum(rows.map(r => r.target)),
+      win: won / (won + lost), cycle: sum(rows.map(r => r.cycle * r.won)) / won,
+      prod: PRODUCTS.map((_, p) => sum(rows.map(r => r.prod[p]))),
+      pipe: rows[rows.length - 1].pipe,
+    };
+  }
+
+  /* ---------- Tooltip ---------- */
+  function tip(container) {
+    let t = container.querySelector('.tip');
+    if (!t) { t = document.createElement('div'); t.className = 'tip'; t.setAttribute('role', 'status'); container.appendChild(t); }
+    return {
+      show(html, x, y) {
+        t.innerHTML = html; t.style.opacity = 1;
+        const w = t.offsetWidth, cw = container.clientWidth;
+        let left = x + 14; if (left + w > cw) left = x - w - 14; if (left < 0) left = 0;
+        t.style.left = left + 'px'; t.style.top = Math.max(0, y - t.offsetHeight / 2) + 'px';
+      },
+      hide() { t.style.opacity = 0; }
+    };
+  }
+
+  /* ---------- Sparkline ---------- */
+  function spark(svg, vals, hiCount) {
+    svg.innerHTML = '';
+    const w = svg.parentElement.clientWidth - 40, h = 28; svg.setAttribute('width', w);
+    const lo = Math.min(...vals), hi = Math.max(...vals), pad = 4;
+    const x = i => pad + i * (w - 2 * pad) / (vals.length - 1);
+    const y = v => h - pad - (v - lo) / ((hi - lo) || 1) * (h - 2 * pad);
+    const pts = vals.map((v, i) => `${x(i)},${y(v)}`);
+    const split = vals.length - hiCount;
+    el('polyline', { points: pts.slice(0, split + 1).join(' '), fill: 'none', stroke: css('--brand-mist'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('polyline', { points: pts.slice(split).join(' '), fill: 'none', stroke: css('--series-1'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('circle', { cx: x(vals.length - 1), cy: y(vals[vals.length - 1]), r: 4, fill: css('--series-1'), stroke: '#fff', 'stroke-width': 2 }, svg);
+  }
+
+  /* ---------- Trend line chart ---------- */
+  function trend(rows) {
+    const box = $('trend'); box.querySelectorAll('svg').forEach(s => s.remove());
+    const W = box.clientWidth, H = 260, m = { t: 10, r: 64, b: 26, l: 48 };
+    const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': 'Line chart of monthly revenue versus target' });
+    box.prepend(svg);
+    const iw = W - m.l - m.r, ih = H - m.t - m.b;
+    const vmax = Math.max(...rows.flatMap(r => [r.rev, r.target]));
+    const step = vmax > 2e6 ? 500000 : vmax > 800000 ? 250000 : 100000;
+    const top = Math.ceil(vmax * 1.05 / step) * step;
+    const x = i => m.l + (rows.length === 1 ? iw / 2 : i * iw / (rows.length - 1));
+    const y = v => m.t + ih - v / top * ih;
+    for (let v = 0; v <= top; v += step) {
+      el('line', { x1: m.l, x2: m.l + iw, y1: y(v), y2: y(v), stroke: v === 0 ? css('--axis') : css('--grid'), 'stroke-width': 1 }, svg);
+      el('text', { x: m.l - 8, y: y(v) + 4, 'text-anchor': 'end', class: 'tick' }, svg).textContent = v === 0 ? '$0' : money(v, v % 1e6 ? 2 : 0).replace('.00', '');
+    }
+    const every = rows.length > 8 ? 2 : 1;
+    rows.forEach((r, i) => { if ((rows.length - 1 - i) % every === 0) el('text', { x: x(i), y: H - 6, 'text-anchor': 'middle', class: 'tick' }, svg).textContent = mLabel(r.m); });
+    const line = k => rows.map((r, i) => `${i ? 'L' : 'M'}${x(i)},${y(r[k])}`).join('');
+    el('path', { d: line('rev') + `L${x(rows.length - 1)},${y(0)}L${x(0)},${y(0)}Z`, fill: css('--series-1-wash') }, svg);
+    el('path', { d: line('target'), fill: 'none', stroke: css('--reference'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    el('path', { d: line('rev'), fill: 'none', stroke: css('--series-1'), 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+    const last = rows[rows.length - 1], li = rows.length - 1;
+    el('circle', { cx: x(li), cy: y(last.rev), r: 4, fill: css('--series-1'), stroke: '#fff', 'stroke-width': 2 }, svg);
+    // end labels (leader-free if separated enough)
+    const ya = y(last.rev), yt = y(last.target), sep = Math.abs(ya - yt) >= 14;
+    const la = sep ? ya : (ya < yt ? Math.min(ya, yt - 7) : Math.max(ya, yt + 7)), lt = sep ? yt : (ya < yt ? la + 14 : la - 14);
+    el('text', { x: x(li) + 10, y: la + 4, class: 'val' }, svg).textContent = money(last.rev);
+    el('text', { x: x(li) + 10, y: lt + 4, class: 'lbl' }, svg).textContent = 'Target';
+    // hover layer
+    const cross = el('line', { y1: m.t, y2: m.t + ih, stroke: css('--axis'), 'stroke-width': 1, opacity: 0 }, svg);
+    const dot = el('circle', { r: 5, fill: css('--series-1'), stroke: '#fff', 'stroke-width': 2, opacity: 0 }, svg);
+    const hit = el('rect', { x: m.l - 10, y: m.t, width: iw + 20, height: ih, fill: 'transparent' }, svg);
+    const tt = tip(box);
+    hit.addEventListener('pointermove', e => {
+      const bx = svg.getBoundingClientRect(); const px = e.clientX - bx.left;
+      const i = Math.max(0, Math.min(rows.length - 1, Math.round((px - m.l) / (iw / Math.max(1, rows.length - 1)))));
+      const r = rows[i];
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
+      dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(r.rev)); dot.setAttribute('opacity', 1);
+      const att = r.rev / r.target;
+      tt.show(`<div class="t">${mLong(r.m)}</div><div class="r"><i style="background:${css('--series-1')}"></i>Actual ${money(r.rev)}</div><div class="r"><i style="background:${css('--reference')}"></i>Target ${money(r.target)}</div><div class="r" style="margin-top:3px;color:#c9d6dc">${pct(att, 0)} of target</div>`, x(i), y(r.rev));
+    });
+    hit.addEventListener('pointerleave', () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); tt.hide(); });
+    $('trend-table').innerHTML = `<table class="data-table"><thead><tr><th>Month</th><th class="num">Actual</th><th class="num">Target</th><th class="num">Attainment</th></tr></thead><tbody>${rows.map(r => `<tr><td>${mLong(r.m)}</td><td class="num">${money(r.rev)}</td><td class="num">${money(r.target)}</td><td class="num">${pct(r.rev / r.target, 0)}</td></tr>`).join('')}</tbody></table>`;
+  }
+
+  /* ---------- Horizontal bar chart ---------- */
+  function hbar(boxId, items, opts = {}) {
+    const box = $(boxId); box.querySelectorAll('svg').forEach(s => s.remove());
+    const W = box.clientWidth, rowH = 40, thick = 20, labelW = Math.min(170, W * 0.38), valW = opts.valW || 92;
+    const H = items.length * rowH + 4;
+    const svg = el('svg', { width: W, height: H, role: 'img', 'aria-label': opts.aria || '' }); box.prepend(svg);
+    const iw = W - labelW - valW, maxV = Math.max(...items.map(d => d.v));
+    el('line', { x1: labelW, x2: labelW, y1: 0, y2: H, stroke: css('--axis'), 'stroke-width': 1 }, svg);
+    const tt = tip(box);
+    items.forEach((d, i) => {
+      const cy = i * rowH + rowH / 2, w = Math.max(2, d.v / maxV * iw), y0 = cy - thick / 2, x0 = labelW + 1, r = Math.min(4, w);
+      el('text', { x: labelW - 10, y: cy + 4, 'text-anchor': 'end', class: 'lbl' }, svg).textContent = d.k;
+      el('path', { d: `M${x0},${y0}H${x0 + w - r}Q${x0 + w},${y0} ${x0 + w},${y0 + r}V${y0 + thick - r}Q${x0 + w},${y0 + thick} ${x0 + w - r},${y0 + thick}H${x0}Z`, fill: css('--series-1') }, svg);
+      const t = el('text', { x: x0 + w + 8, y: cy + 4, class: 'val' }, svg); t.textContent = money(d.v);
+      if (d.sub) { const s = el('tspan', { class: 'lbl', dx: 6, 'font-weight': 400, fill: d.subColor || css('--text-2') }, t); s.textContent = d.sub; }
+      const hit = el('rect', { x: 0, y: cy - rowH / 2, width: W, height: rowH, fill: 'transparent' }, svg);
+      hit.addEventListener('pointermove', e => { const b = box.getBoundingClientRect(); tt.show(opts.tip(d), e.clientX - b.left, e.clientY - b.top); hit.setAttribute('fill', 'rgba(8,22,27,0.03)'); });
+      hit.addEventListener('pointerleave', () => { tt.hide(); hit.setAttribute('fill', 'transparent'); });
+    });
+  }
+
+  /* ---------- Status icon ---------- */
+  function status(s) {
+    const map = {
+      'On track': [css('--good'), css('--good-text'), '<path d="M4 8.2l2.4 2.4L12 5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'],
+      'At risk': ['#fab219', '#8a5a00', '<path d="M8 4.2v4.6" stroke="#0b0b0b" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.6" r="1.1" fill="#0b0b0b"/>'],
+      'Stalled': [css('--critical'), css('--critical-text'), '<path d="M5.5 5.5l5 5M10.5 5.5l-5 5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'],
+    }[s];
+    return `<span class="status" style="color:${map[1]}"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8" fill="${map[0]}"/>${map[2]}</svg>${s}</span>`;
+  }
+
+  /* ---------- Delta text ---------- */
+  function delta(curr, prev, { kind = 'pct', goodUp = true, unit = '' } = {}) {
+    let diff, txt;
+    if (kind === 'pct') { diff = curr / prev - 1; txt = (diff >= 0 ? '+' : '−') + Math.abs(diff * 100).toFixed(1) + '%'; }
+    else if (kind === 'pts') { diff = (curr - prev) * 100; txt = (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(1) + ' pts'; }
+    else { diff = curr - prev; txt = (diff >= 0 ? '+' : '−') + Math.abs(diff).toFixed(kind === 'x' ? 1 : 0) + unit; }
+    const good = goodUp ? diff >= 0 : diff <= 0;
+    const arrow = diff >= 0 ? '▲' : '▼';
+    return `<b class="${good ? 'up-good' : 'down-bad'}">${arrow} ${txt}</b> vs. prior ${state.period === 3 ? 'quarter' : state.period + ' months'}`;
+  }
+
+  /* ---------- Render ---------- */
+  function render() {
+    const all = series(state.region), P = state.period;
+    const cur = all.slice(N - P), prev = all.slice(N - 2 * P, N - P);
+    const A = agg(cur), B = agg(prev);
+    const att = A.rev / A.target;
+
+    $('k-rev').textContent = money(A.rev);
+    $('k-rev-d').innerHTML = delta(A.rev, B.rev);
+    $('k-att-bar').style.width = Math.min(100, att * 100) + '%';
+    $('k-att').textContent = pct(att, 0) + ' of target';
+    $('k-tgt').textContent = 'Target ' + money(A.target);
+    $('k-win').textContent = pct(A.win);
+    $('k-win-d').innerHTML = delta(A.win, B.win, { kind: 'pts' });
+    $('k-cyc').textContent = Math.round(A.cycle) + ' days';
+    $('k-cyc-d').innerHTML = delta(Math.round(A.cycle), Math.round(B.cycle), { kind: 'abs', goodUp: false, unit: ' days' });
+    $('k-cov').textContent = A.pipe.toFixed(1) + '×';
+    $('k-cov-d').innerHTML = delta(A.pipe, B.pipe, { kind: 'x', unit: '×' });
+    const last12 = all.slice(N - 12);
+    spark($('s-win'), last12.map(r => r.won / (r.won + r.lost)), Math.min(P, 12));
+    spark($('s-cyc'), last12.map(r => r.cycle), Math.min(P, 12));
+    spark($('s-cov'), last12.map(r => r.pipe), Math.min(P, 12));
+
+    $('trend-desc').textContent = `${mLong(cur[0].m)} – ${mLong(cur[cur.length - 1].m)} · ${state.region === 'All' ? 'All regions' : state.region + ' region'}`;
+    trend(cur);
+
+    // Pipeline snapshot: coverage × next-quarter target
+    const regs = state.region === 'All' ? REGIONS : [state.region];
+    const stageVals = STAGES.map((s, si) => sum(regs.map(r => { const last = data[r][N - 1]; return last.pipe * last.target * 3.1 * stageMix[r][si]; })));
+    const pipeTotal = sum(stageVals);
+    $('pipe-total').textContent = money(pipeTotal);
+    hbar('pipe', STAGES.map((k, i) => ({ k, v: stageVals[i] })), {
+      aria: 'Bar chart of open pipeline value by sales stage',
+      tip: d => `<div class="t">${d.k}</div><div class="r">${money(d.v)}</div><div class="r" style="color:#c9d6dc">${pct(d.v / pipeTotal, 0)} of open pipeline</div>`
+    });
+    $('pipe-table').innerHTML = `<table class="data-table"><thead><tr><th>Stage</th><th class="num">Value</th><th class="num">Share</th></tr></thead><tbody>${STAGES.map((s, i) => `<tr><td>${s}</td><td class="num">${money(stageVals[i])}</td><td class="num">${pct(stageVals[i] / pipeTotal, 0)}</td></tr>`).join('')}</tbody></table>`;
+
+    // Products
+    const prodItems = PRODUCTS.map((k, i) => { const ch = A.prod[i] / B.prod[i] - 1; return { k, v: A.prod[i], ch, sub: (ch >= 0 ? '▲' : '▼') + ' ' + Math.abs(ch * 100).toFixed(0) + '%', subColor: ch >= 0 ? css('--good-text') : css('--critical-text') }; });
+    hbar('prod', prodItems, {
+      valW: 120, aria: 'Bar chart of revenue by product line',
+      tip: d => `<div class="t">${d.k}</div><div class="r">${money(d.v)}</div><div class="r" style="color:#c9d6dc">${pct(d.v / A.rev, 0)} of revenue · ${(d.ch >= 0 ? '+' : '−') + Math.abs(d.ch * 100).toFixed(1)}% vs. prior</div>`
+    });
+    $('prod-table').innerHTML = `<table class="data-table"><thead><tr><th>Product line</th><th class="num">Revenue</th><th class="num">Share</th><th class="num">vs. prior</th></tr></thead><tbody>${prodItems.map(d => `<tr><td>${d.k}</td><td class="num">${money(d.v)}</td><td class="num">${pct(d.v / A.rev, 0)}</td><td class="num">${(d.ch >= 0 ? '+' : '−') + Math.abs(d.ch * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table>`;
+
+    // Deals
+    const deals = DEALS.filter(d => state.region === 'All' || d[1] === state.region).slice(0, 6);
+    $('deals').innerHTML = `<thead><tr><th>Account</th><th class="hide-sm">Region</th><th>Stage</th><th class="num">Value</th><th class="hide-sm">Expected close</th><th>Health</th></tr></thead><tbody>${deals.map(d => `<tr><td>${d[0]}</td><td class="hide-sm">${d[1]}</td><td><span class="stage-pill">${d[2]}</span></td><td class="num">${money(d[3])}</td><td class="hide-sm">${new Date(d[4] + 'T12:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</td><td>${status(d[5])}</td></tr>`).join('')}</tbody>`;
+
+    // Insights
+    const best = cur.reduce((a, b) => (b.rev / b.target > a.rev / a.target ? b : a));
+    const missed = cur.filter(r => r.rev < r.target).length;
+    const fastest = prodItems.reduce((a, b) => (b.ch > a.ch ? b : a));
+    const atRisk = deals.filter(d => d[5] !== 'On track');
+    const ins = [
+      `Revenue landed at <b>${pct(att, 0)} of target</b>${missed ? `, missing plan in ${missed} of ${cur.length} months` : ', beating plan every month'}. Best month: <b>${mLong(best.m)}</b> at ${pct(best.rev / best.target, 0)} of target.`,
+      `<b>${fastest.k}</b> is the fastest-growing line (${fastest.ch >= 0 ? '+' : '−'}${Math.abs(fastest.ch * 100).toFixed(0)}% vs. prior period) and now makes up ${pct(fastest.v / A.rev, 0)} of revenue — a candidate for more sales focus.`,
+      A.pipe < 3 ? `Pipeline coverage is <b>${A.pipe.toFixed(1)}×</b>, below the 3× benchmark. Closing next quarter's gap needs roughly <b>${money((3 - A.pipe) / A.pipe * pipeTotal)}</b> in new pipeline.` : `Pipeline coverage is a healthy <b>${A.pipe.toFixed(1)}×</b>, above the 3× benchmark for next quarter.`,
+      atRisk.length ? `<b>${money(sum(atRisk.map(d => d[3])))}</b> across ${atRisk.length} large deal${atRisk.length > 1 ? 's' : ''} is flagged at risk or stalled — prioritize executive outreach on ${atRisk[0][0]}.` : `All of the largest open deals are on track.`,
+    ];
+    $('insights').innerHTML = ins.map((t, i) => `<li><span class="n">${i + 1}</span><span>${t}</span></li>`).join('');
+  }
+
+  /* ---------- Wiring ---------- */
+  document.querySelectorAll('.seg').forEach(seg => seg.addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+    if (seg.id === 'f-period') state.period = +b.dataset.v; else state.region = b.dataset.v;
+    render();
+  }));
+  document.querySelectorAll('.seg button:not([aria-pressed])').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('.tbl-toggle').forEach(btn => btn.addEventListener('click', () => {
+    const id = btn.dataset.for, chart = $(id), table = $(id + '-table'), showTable = table.hidden;
+    table.hidden = !showTable; chart.hidden = showTable; btn.textContent = showTable ? 'View as chart' : 'View as table';
+    if (!showTable) render();
+  }));
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(render, 120); });
+  render();
+})();
+</script>
+</body>
+</html>
